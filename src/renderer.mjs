@@ -158,7 +158,26 @@ void main() {
     outColor = vec4(color, texel.a * v_color.a);
     return;
   }
-  float shade = (u_quality == 0 || u_sun < 0.025 || v_kind == 5.0) ? 1.0 : shadowFactor();
+  if (u_quality == 0) {
+    vec3 light = mix(vec3(0.34,0.46,0.64), vec3(0.93,0.95,0.98), u_light);
+    light = (light + u_tint * u_sun * 0.23) * (0.79 + 0.21 * v_shade) * v_shade;
+    for (int i = 0; i < 2; ++i) {
+      if (i >= u_lightCount) break;
+      vec3 d = (v_position - u_lights[i].xyz) / u_lights[i].w;
+      float brightness = max(0.0, 1.0 - dot(d,d));
+      light += u_lightColors[i] * brightness * brightness * (0.95 - 0.55*u_light);
+    }
+    if (v_kind == 1.0) {
+      float ripple = step(0.91, fract(v_position.x * 0.47 + v_position.y * 0.65 - u_time * 0.30));
+      color = mix(color, vec3(0.49,0.71,0.74), ripple * 0.25);
+    }
+    if (v_kind == 2.0 || v_kind == 5.0) light = max(light, vec3(1.06, 0.84, 0.66));
+    color *= light;
+    if (visible < 0.75) color = mix(color, u_fogColor * 0.81, 0.53);
+    outColor = vec4(color, texel.a * v_color.a);
+    return;
+  }
+  float shade = (u_sun < 0.025 || v_kind == 5.0) ? 1.0 : shadowFactor();
   float sunshine = mix(0.64, 1.0, shade) * u_sun;
   vec3 ambient = mix(vec3(0.31,0.43,0.63), vec3(0.87,0.92,0.96), clamp(u_light,0.0,1.0));
   vec3 light = ambient * (0.76 + 0.24 * v_shade) + u_tint * sunshine * (0.20 + 0.14 * v_shade);
@@ -198,14 +217,19 @@ uniform vec3 u_top;
 uniform vec3 u_bottom;
 uniform float u_night;
 uniform float u_time;
+uniform int u_detail;
 out vec4 outColor;
 float n(vec2 p) { return fract(sin(dot(p,vec2(127.1,311.7))) * 43758.545); }
 void main() {
+  vec3 sky = mix(u_bottom,u_top,smoothstep(0.0,1.0,v_uv.y));
+  if (u_detail == 0) {
+    outColor = vec4(sky, 1.0);
+    return;
+  }
   vec2 grid = floor(gl_FragCoord.xy / 3.0);
   float grain = (n(grid) - 0.5) * 0.021;
   float band = sin(floor((v_uv.y + 0.032 * sin(v_uv.x * 9.0 + u_time * 0.06)) * 83.0) * 0.92);
   float star = step(0.997,n(grid)) * smoothstep(0.44,0.92,v_uv.y) * u_night * 0.29;
-  vec3 sky = mix(u_bottom,u_top,smoothstep(0.0,1.0,v_uv.y));
   outColor = vec4(sky + grain + band * 0.004 + star, 1.0);
 }`;
 
@@ -872,6 +896,8 @@ export class Renderer {
     this.width = 0;
     this.height = 0;
     this.quality = 2;
+    this.preferredQuality = 'high';
+    this.resizePending = true;
     this.chunkMeshes = new Map();
     this.frame = null;
     this.atlas = makeMaterialAtlas();
@@ -880,11 +906,18 @@ export class Renderer {
     this.available = false;
     this.lost = false;
     this.gl = canvas.getContext('webgl2',{alpha:false,antialias:false,depth:true,stencil:false,powerPreference:'high-performance'});
+    if (typeof ResizeObserver !== 'undefined') {
+      this.resizeObserver = new ResizeObserver(() => { this.resizePending = true; });
+      this.resizeObserver.observe(canvas);
+    }
     if (!this.gl) {
       this.fallback = canvas.getContext('2d');
       this.resize();
       return;
     }
+    const hardware = this.gl.getExtension('WEBGL_debug_renderer_info');
+    const rendererName = hardware ? this.gl.getParameter(hardware.UNMASKED_RENDERER_WEBGL) : '';
+    if (/swiftshader|llvmpipe|software adapter|software raster/i.test(rendererName)) this.preferredQuality = 'low';
     this.initialize();
     canvas.addEventListener('webglcontextlost', event => {
       event.preventDefault(); this.lost = true; this.frame = null;
@@ -901,7 +934,7 @@ export class Renderer {
       'shape','project','origin','resolution','pickPoint','pick','baseId','materials','sprites','columns','map',
       'tint','fogColor','sunRay','light','sun','time','quality','creative','lightCount','lights[0]','lightColors[0]',
     ]);
-    this.sky = program(gl,SKY_VERTEX,SKY_FRAGMENT,['top','bottom','night','time']);
+    this.sky = program(gl,SKY_VERTEX,SKY_FRAGMENT,['top','bottom','night','time','detail']);
     this.textures = {};
     gl.activeTexture(gl.TEXTURE0);
     this.textures.materials = texture(gl,this.atlas.width,this.atlas.height,this.atlas.pixels);
@@ -939,8 +972,10 @@ export class Renderer {
     const rect = this.canvas.getBoundingClientRect();
     this.width = Math.max(1,rect.width || this.canvas.clientWidth || this.canvas.width || 1);
     this.height = Math.max(1,rect.height || this.canvas.clientHeight || this.canvas.height || 1);
-    const pixelRatio = clamp(globalThis.devicePixelRatio || 1,1,this.quality === 0 ? 1 : this.quality === 1 ? 1.30 : 1.5);
+    this.deviceRatio = globalThis.devicePixelRatio || 1;
+    const pixelRatio = this.quality === 0 ? 0.45 : this.quality === 1 ? 0.79 : clamp(this.deviceRatio, 1, 1.5);
     const w = Math.round(this.width*pixelRatio), h = Math.round(this.height*pixelRatio);
+    this.resizePending = false;
     if (this.canvas.width !== w || this.canvas.height !== h) {
       this.canvas.width = w;
       this.canvas.height = h;
@@ -1068,8 +1103,11 @@ export class Renderer {
   }
 
   draw(game, view = {}) {
-    this.quality = view.quality === 'low' ? 0 : view.quality === 'medium' ? 1 : 2;
-    this.resize();
+    const quality = view.quality === 'low' ? 0 : view.quality === 'medium' ? 1 : 2;
+    const resize = this.resizePending || this.quality !== quality
+      || this.deviceRatio !== (globalThis.devicePixelRatio || 1) || !this.resizeObserver;
+    this.quality = quality;
+    if (resize) this.resize();
     if (!this.gl) {
       const ctx = this.fallback;
       if (ctx) {
@@ -1166,6 +1204,7 @@ export class Renderer {
       gl.uniform3f(sky.bottom,...env.horizon);
       gl.uniform1f(sky.night,env.night);
       gl.uniform1f(sky.time,frame.elapsed % 3600);
+      gl.uniform1i(sky.detail,this.quality);
       gl.bindVertexArray(this.skyVao);
       gl.drawArrays(gl.TRIANGLES,0,3);
     }

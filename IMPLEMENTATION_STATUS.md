@@ -24,6 +24,8 @@ La rama `reconstruccion-rts` contiene una versión jugable de la colonia de Rama
 
 ## Verificación
 
-- `node --test` ejecuta las pruebas de terreno, líquidos, navegación, fauna, economía, estación, colonia, guardado, geometría y laboratorio.
-- `node scripts/export-art.mjs` reproduce los PNG y el índice de sprites.
-- Las comprobaciones de WebGL 2 en Chromium usan Mesa/SwiftShader cuando hay renderizado por software. Sus mediciones describen ese entorno y sus tamaños de vista.
+- `node --test` pasó 92 pruebas con Node.js 24. Cubren terreno, líquidos, navegación, fauna, economía, estaciones, colonia, guardado, geometría y el laboratorio original.
+- `node scripts/export-art.mjs` reprodujo el atlas, la hoja de sprites y su índice sin cambios en los archivos versionados.
+- Chromium 156 a 1440 × 900. Se verificaron grupos de control, movimiento y cancelación, entrega y finalización de un plano, fabricación automática y manual, recuperación y exportación desde IndexedDB, ajustes de calidad y el modo creativo de noche. Una prueba de profundidad distinguió un habitante, una estación, la cara lateral de una pared y el techo. Al cortar la capa, la pared siguió seleccionable.
+- Chromium con entrada táctil emulada a 390 × 844. Se probó la carga del mapa, el inventario y la ausencia de desbordamiento horizontal. Se inspeccionaron capturas del campamento, los trabajos, la noche y el diseño móvil.
+- En una muestra del campamento a 1440 × 900 con WebGL 2 por software (ANGLE/SwiftShader), el indicador registró aproximadamente 9 FPS en baja, 6 en media y 2 en alta. El juego elige baja al detectar ese renderizador. No se ha medido el objetivo de 60 FPS en hardware con GPU.

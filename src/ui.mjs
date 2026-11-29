@@ -328,7 +328,7 @@ export class UI {
     camera.x = Number.isFinite(preferences?.camera?.x) ? preferences.camera.x : 0;
     camera.y = Number.isFinite(preferences?.camera?.y) ? preferences.camera.y : 0;
     camera.zoom = Number.isFinite(preferences?.camera?.zoom) ? preferences.camera.zoom : this.zoomDefault;
-    this.view.quality = ['low','medium','high'].includes(preferences?.quality) ? preferences.quality : 'high';
+    this.view.quality = ['low','medium','high'].includes(preferences?.quality) ? preferences.quality : this.renderer.preferredQuality ?? 'high';
     this.view.ceiling = Number.isFinite(preferences?.ceiling) ? clamp(preferences.ceiling, 2, HEIGHT - 1) : HEIGHT - 1;
     this.view.hover = null;
     this.pointer = null;
