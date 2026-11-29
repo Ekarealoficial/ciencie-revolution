@@ -4,7 +4,9 @@ import { HUMAN_SPECIES, SPECIES } from './actors.mjs';
 import { actorArtKey, actorPixels } from './art.mjs';
 import { HUSBANDRY } from './husbandry.mjs';
 import { ITEMS } from './inventory.mjs';
+import { CROPS, seasonAt } from './crops.mjs';
 import { BUILDINGS, RECIPES, STATIONS, TECH, stationStatus } from './production.mjs';
+import { shelterPlan } from './rooms.mjs';
 
 const PIXELS = {
   cursor: ['10000000','11000000','11100000','11110000','11111000','11100000','10110000','00011000'],
@@ -81,6 +83,8 @@ const TOOL_INFO = {
   farm: ['Cultivar', 'Marca suelo para designar una zona de cultivo', 'leaf'],
   stockpile: ['Almacenar', 'Marca suelo para crear una zona de almacenamiento', 'box'],
   pen: ['Designar corral', 'Arrastra desde una esquina para marcar el terreno del corral', 'leaf'],
+  shelter: ['Refugio compacto', 'Marca una esquina sobre suelo plano para construir un refugio de 3 × 3', 'rest'],
+  room: ['Inspeccionar interior', 'Usa el corte de nivel para ver el piso y toca una casilla interior', 'layers'],
   cancel: ['Cancelar designación', 'Toca un trabajo o un plano para cancelarlo', 'close'],
   build: ['Construir', '', 'cube'],
   move: ['Mover', 'Toca el terreno para mover a los habitantes seleccionados', 'flag'],
@@ -158,6 +162,10 @@ const STATION_PROPS = {
 };
 const POINTER_ORDERS = new Set(['move','gather','water','hunt','defend','patrol','fish']);
 const AREA_TOOLS = new Set(['mine','build','farm','stockpile','pen','cancel']);
+const SHELTER_COST = {};
+for (const { building } of shelterPlan({ x: 0, y: 0, z: 1 })) {
+  for (const [item, amount] of Object.entries(BUILDINGS[building].cost)) SHELTER_COST[item] = (SHELTER_COST[item] ?? 0) + amount;
+}
 const MOVE_KEYS = new Set(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright']);
 const PAN_SHORTCUTS = { b: 'build', e: 'extract', f: 'craft', i: 'inventory', o: 'orders', t: 'research', h: 'help' };
 
@@ -244,9 +252,10 @@ function progress(value, max = 1) {
   return '<div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="' + max + '" aria-valuenow="' + clamp(Number(value) || 0,0,max).toFixed(2) + '"><span style="width:' + clamp(100 * (Number(value) || 0) / max,0,100) + '%"></span></div>';
 }
 
-function toolButton(id, description, selected) {
+function toolButton(id, description, selected, disabled = false) {
   const [label,,glyph] = TOOL_INFO[id];
-  return '<button type="button" class="tool-option" data-tool="' + id + '" aria-pressed="' + (selected === id) + '">' + icon(glyph) + '<span><strong>' + safe(label) + '</strong><small>' + safe(description) + '</small></span></button>';
+  return '<button type="button" class="tool-option" data-tool="' + id + '" aria-pressed="' + (selected === id) + '"'
+    + (disabled ? ' disabled' : '') + '>' + icon(glyph) + '<span><strong>' + safe(label) + '</strong><small>' + safe(description) + '</small></span></button>';
 }
 
 function normalizeResult(result) {
@@ -264,7 +273,7 @@ export class UI {
     this.nodes = {};
     for (const id of [
       'game-shell','world','selection-box','mode-label','region-label','seed-label','day-icon',
-      'time-day','time-phase','time-hour','solar-marker','context-help','world-hint','level-label',
+      'time-day','time-phase','time-hour','time-season','solar-marker','context-help','world-hint','level-label',
       'map-tooltip','toast','drawer','drawer-label','drawer-title','drawer-content','minimap',
       'map-coords','selection-heading','selection-content','creative-button','status-message','alert-count',
       'resource-wood','resource-stone','resource-food','resource-water','resource-people','import-file',
@@ -324,6 +333,8 @@ export class UI {
     this.gesture = null;
     this.building = null;
     this.machineOrientation = 'auto';
+    this.shelterFacing = 'south';
+    this.newFarmCrop = 'grain';
     this.machineFocus = null;
     this.animalFocus = null;
     this.creativeBlock = 'stone';
@@ -437,6 +448,7 @@ export class UI {
     this.setText('time-day', 'Día ' + (clock.day ?? 1));
     this.setText('time-phase', PHASES[clock.phase] ?? clock.phase ?? (clock.hour < 12 ? 'Mañana' : 'Tarde'));
     this.setText('time-hour',timeLabel(clock.hour));
+    this.setText('time-season',seasonAt(clock.day).label);
     this.nodes['solar-marker'].style.left = clamp((clock.hour ?? 8) / 24 * 100,0,100) + '%';
     putIcon(this.nodes['day-icon'],['night','Noche'].includes(clock.phase) ? 'moon' : 'sun');
     const alerts = list(this.game.alerts);
@@ -574,7 +586,8 @@ export class UI {
     this.view.tool = id;
     const [, hint, glyph] = TOOL_INFO[id];
     const build = entry(BUILDINGS,this.building);
-    const text = id === 'build' ? (build ? 'Plano de ' + build.label.toLowerCase() + ' · ' + materials(build.cost) : 'Elige un plano del menú Construcción')
+    const crop = build?.id === 'farm' ? CROPS[this.newFarmCrop].label : '';
+    const text = id === 'build' ? (build ? 'Plano de ' + build.label.toLowerCase() + ' · ' + (crop ? crop + ' · ' : '') + materials(build.cost) : 'Elige un plano del menú Construcción')
       : id === 'select' && matchMedia('(pointer:coarse)').matches ? 'Toca para seleccionar · Toca el suelo para mover' : hint;
     this.setText('world-hint',text);
     this.nodes['context-help'].classList.toggle('active',id !== 'select');
@@ -585,7 +598,7 @@ export class UI {
   }
 
   refreshButtons() {
-    const activeToolPanel = this.tool === 'build' ? 'build' : this.tool?.startsWith('creative-') ? 'creative' : this.tool !== 'select' ? 'extract' : null;
+    const activeToolPanel = ['build','shelter','room'].includes(this.tool) ? 'build' : this.tool?.startsWith('creative-') ? 'creative' : this.tool !== 'select' ? 'extract' : null;
     for (const control of document.querySelectorAll('[data-panel]')) {
       control.setAttribute('aria-expanded',this.panel === control.dataset.panel);
       if (control.classList.contains('command-tile')) control.setAttribute('aria-pressed', activeToolPanel === control.dataset.panel);
@@ -775,7 +788,7 @@ export class UI {
 
   pick(point) {
     if (!point) return null;
-    const groundTool = AREA_TOOLS.has(this.tool) || this.tool === 'creative-block' || this.tool === 'creative-liquid';
+    const groundTool = AREA_TOOLS.has(this.tool) || ['shelter','room','creative-block','creative-liquid'].includes(this.tool);
     return this.renderer.pick(point.x,point.y,groundTool ? { entities: false, plans: this.tool === 'cancel', drops: false } : undefined);
   }
 
@@ -885,6 +898,19 @@ export class UI {
       this.order(target,append);
       return;
     }
+    if (this.tool === 'shelter' || this.tool === 'room') {
+      if (target.kind !== 'block' || target.face !== 'top') return this.notify('Señala la cara superior del suelo.',true);
+      const site = { x: target.x, y: target.y, z: target.z + 1 };
+      if (this.tool === 'shelter') {
+        this.useResult(this.game.planShelter(site,this.shelterFacing));
+      } else {
+        const room = this.game.rooms.inspect(site);
+        const area = room.area + (room.area === 1 ? ' casilla' : ' casillas');
+        const exits = room.doorCount + (room.doorCount === 1 ? ' acceso' : ' accesos');
+        this.notify(room.enclosed ? 'Interior · ' + area + ' · ' + exits : room.reason,!room.enclosed);
+      }
+      return;
+    }
     if (this.tool === 'build' || AREA_TOOLS.has(this.tool)) {
       this.designateArea(target,target);
       return;
@@ -955,7 +981,8 @@ export class UI {
     const end = makePoint(b);
     const single = a === b;
     const options = selected === 'build' ? { block: definition?.block, building: definition?.id ?? this.building,
-      exact: true, orientation: this.machineOrientation } : selected === 'pen' ? {exact:true} : {};
+      exact: true, orientation: this.machineOrientation, crop: this.newFarmCrop }
+      : selected === 'pen' ? { exact:true } : selected === 'farm' ? { crop: this.newFarmCrop } : {};
     if (selected === 'pen' && single) {
       this.notify('Arrastra para marcar un corral de al menos 3 × 3.',true);
       return;
@@ -985,7 +1012,12 @@ export class UI {
       return;
     }
     const target = this.pick(this.pointer);
-    if (target && (this.tool === 'build' || this.tool === 'creative-block')) {
+    if (target?.kind === 'block' && target.face === 'top' && this.tool === 'shelter') {
+      const site = { x: target.x, y: target.y, z: target.z + 1 };
+      const { plan, ok } = this.game.shelterSite(site,this.shelterFacing);
+      const preview = plan.filter(tile => tile.z === site.z).map(tile => ({ ...tile, id: tile.building, valid: ok }));
+      this.view.hover = { ...target, preview };
+    } else if (target && (this.tool === 'build' || this.tool === 'creative-block')) {
       const build = entry(BUILDINGS,this.building);
       const position = this.placement(target);
       const { x,y,z } = position;
@@ -1090,11 +1122,21 @@ export class UI {
       return '<button type="button" class="tool-option" data-action="choose-build" data-value="' + safe(build.id) + '" title="' + safe(build.description ?? need) + '" aria-pressed="' + (this.tool === 'build' && this.building === build.id) + '"' + (open ? '' : ' disabled') + '>'
         + icon(glyph) + '<span><strong>' + safe(build.label) + '</strong><small>' + safe(need) + '</small></span></button>';
     });
+    const showShelter = group !== 'stations' && (!search || 'refugio compacto'.includes(search));
+    const showSurvey = group !== 'stations' && (!search || 'inspeccionar interior'.includes(search));
+    const canBuildShelter = this.techUnlocked(BUILDINGS.roof.tech);
+    if (showSurvey) items.unshift(toolButton('room','Comprueba cubierta, paredes y accesos.',this.tool));
+    if (showShelter) items.unshift(toolButton('shelter',canBuildShelter ? materials(SHELTER_COST) : 'Requiere Carpintería',this.tool,!canBuildShelter));
     return '<p>Elige un plano y colócalo sobre el terreno. Arrastra para crear varios. Los habitantes llevan los materiales y construyen.</p>'
       + '<div class="filter-row">' + this.searchMarkup('buildSearch','Buscar planos')
       + '<select class="input" data-filter data-field="buildGroup" aria-label="Tipo de plano">' + option('all','Todo',group) + option('structures','Estructuras',group) + option('stations','Estaciones',group) + '</select></div>'
       + '<label class="option-row">Orientación de cintas y bombas <select class="input" data-change="build-orientation" aria-label="Orientación del plano">'
       + Object.entries(DIRECTIONS).map(([key,label]) => option(key,label,this.machineOrientation)).join('') + '</select></label>'
+      + (showShelter && canBuildShelter ? '<label class="option-row">Puerta del refugio <select class="input" data-change="shelter-facing" aria-label="Puerta del refugio">'
+        + ['north','east','south','west'].map(key => option(key,DIRECTIONS[key],this.shelterFacing)).join('') + '</select></label>' : '')
+      + (this.techUnlocked('farm') && records.some(build => build.id === 'farm')
+        ? '<label class="option-row">Cultivo de nuevos huertos <select class="input" data-change="farm-blueprint" aria-label="Cultivo de nuevos huertos">'
+          + list(CROPS).map(crop => option(crop.id,crop.label,this.newFarmCrop)).join('') + '</select></label>' : '')
       + (items.length ? '<div class="tool-list">' + items.join('') + '</div>' : '<p class="empty">No hay planos con ese filtro.</p>');
   }
 
@@ -1336,10 +1378,19 @@ export class UI {
   }
 
   farmPanel(station) {
-    const title = station.kind === 'farm' ? 'Huerto' : blockName(station.kind);
-    return '<article class="card"><h3>' + safe(title) + '</h3>'
-      + '<p>Ubicación · ' + station.x + ', ' + station.y + ', ' + station.z + '</p>'
-      + (station.kind === 'farm' ? '<p>' + (station.planted ? 'Sembrado' : 'Pendiente de siembra') + '</p>' + progress(station.growth ?? 0) : '') + '</article>';
+    if (station.kind !== 'farm') return '<p class="empty">La estación no está disponible.</p>';
+    const state = this.game.farmState(station);
+    const seedCount = this.game.ledger.available(state.crop.seed);
+    const condition = state.ready ? 'Lista para cosechar' : state.reason
+      ?? (state.planted ? (state.needsWater ? 'Necesita riego' : 'En crecimiento')
+        : seedCount ? 'En espera de siembra' : 'Faltan semillas');
+    return '<article class="card"><label class="option-row">Cultivo <select class="input" aria-label="Cultivo" data-change="farm-crop" data-value="' + safe(station.id) + '"'
+      + (state.planted ? ' disabled' : '') + '>'
+      + list(CROPS).map(crop => option(crop.id,crop.label,state.crop.id)).join('') + '</select></label>'
+      + '<p>' + safe(condition) + '</p>'
+      + progress(state.growth) + '<p class="item-meta">Crecimiento ' + Math.floor(state.growth * 100) + '% · Riego ' + Math.round(state.watered * 100) + '%</p>'
+      + '<p class="item-meta">' + safe(state.season.label) + ' · ' + Math.round(state.temperature) + ' °C · Humedad ' + Math.round(state.humidity * 100) + '%</p>'
+      + '<p class="item-meta">' + safe(itemName(state.crop.seed)) + ' disponibles · ' + seedCount + '</p></article>';
   }
 
   husbandryPanel() {
@@ -1671,8 +1722,17 @@ export class UI {
       case 'animal-pen':
         this.useResult(this.game.assignPen(value,input.value),'Corral asignado.','El animal o el corral no están disponibles.');
         break;
+      case 'farm-crop':
+        this.useResult(this.game.setCrop(value,input.value),'Cultivo de la parcela actualizado.','Espera a que termine la cosecha.');
+        break;
       case 'build-orientation':
         this.machineOrientation = input.value;
+        break;
+      case 'shelter-facing':
+        this.shelterFacing = input.value;
+        break;
+      case 'farm-blueprint':
+        if (Object.hasOwn(CROPS,input.value)) this.newFarmCrop = input.value;
         break;
       case 'machine-orientation':
         this.useResult(this.game.orientMachine(fromMachineKey(value),input.value),'Orientación aplicada.');

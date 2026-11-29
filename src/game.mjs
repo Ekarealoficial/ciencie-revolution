@@ -21,8 +21,11 @@ import {
 import { WorkshopNetwork } from './networks.mjs';
 import { Husbandry, HUSBANDRY } from './husbandry.mjs';
 import { foundPackAnimals, isOwnedPack, stepPackAnimal } from './livestock.mjs';
+import { CROPS, cropStatus, cropYield, growCrop } from './crops.mjs';
+import { RoomSurvey, shelterPlan } from './rooms.mjs';
 
 const live = job => job && !['done', 'canceled'].includes(job.state);
+const cropJobs = new Set(['sow', 'irrigate', 'harvest']);
 const limits = [0, 1, 2, 4];
 const validCell = cell => Boolean(cell && [cell.x, cell.y, cell.z].every(Number.isFinite));
 const cardinal = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]];
@@ -33,6 +36,7 @@ const placement = {
 const equipmentRecord = gear => typeof gear === 'string'
   ? { id: gear, durability: ITEMS[gear]?.durability, quality: 75 } : gear;
 const priorityOf = raw => Math.max(1, Math.min(5, Math.floor(Number(raw) || 3)));
+const lateralSupport = new Set(['roof', 'bridge', 'platform', 'floor', 'pipe']);
 
 export class Colony {
   constructor({ seed = STARTING_SEED, mode = 'survival', fauna = true, saved = null } = {}) {
@@ -44,6 +48,7 @@ export class Colony {
     this.world = saved ? VoxelWorld.fromSnapshot(saved.world) : new VoxelWorld(this.seed);
     this.liquids = new Liquids(this.world, saved?.liquids ?? null);
     this.navigator = new Navigator(this.world, this.liquids);
+    this.rooms = new RoomSurvey(this.world);
     this.husbandry = new Husbandry(this.world, saved?.husbandry);
     this.ecology = new Ecology(this.world, this.liquids, this.navigator, saved?.ecology ?? null, this.husbandry);
     this.workers = new Workers(this);
@@ -69,8 +74,8 @@ export class Colony {
     this.alerts = [];
     this.metrics = { fps: 0, updateMs: 0, renderMs: 0, chunks: 0, actors: 0, jobs: 0, memoryKB: 0 };
     this.network = new WorkshopNetwork(saved?.network ?? []);
-    this.lastMacro = 0;
-    this.lastFauna = 0;
+    this.lastMacro = this.elapsed;
+    this.lastFauna = this.elapsed;
     this.lastView = '';
     this.lastFog = '';
 
@@ -192,7 +197,8 @@ export class Colony {
       for (const unit of this.units) {
         if (unit.health <= 0) continue;
         const resting = unit.activity === 'sleep';
-        const sheltered = this.stations.some(station => station.kind === 'campfire' && distance(unit.cell, station) <= 6);
+        const sheltered = this.stations.some(station => station.kind === 'campfire' && distance(unit.cell, station) <= 6)
+          || (resting && this.rooms.inspect(unit.cell).enclosed);
         const privation = updateNeeds(unit, dt, { resting, sheltered });
         if (privation > 0) applyDamage(unit, privation);
         if (unit.health <= 0) this.defeatSettler(unit);
@@ -394,6 +400,17 @@ export class Colony {
     return this.navigator.adjacent(cell).filter(candidate => !excludeTarget || !sameCell(candidate, cell));
   }
 
+  constructionApproach(target, block) {
+    const goals = this.approach(target, true);
+    if (block === 'roof') {
+      for (const [dx, dy] of cardinal) {
+        const below = { x: target.x + dx, y: target.y + dy, z: target.z - 2 };
+        if (this.navigator.passable(below)) goals.push(below);
+      }
+    }
+    return goals;
+  }
+
   storeDestinations(store) {
     if (!store) return [];
     const goals = [];
@@ -419,11 +436,52 @@ export class Colony {
     const amount = this.liquids.get(cell.x, cell.y, cell.z)?.amount;
     if (amount && !['channel', 'pipe', 'tank'].includes(id)) return false;
     if (BLOCKS[this.world.getBlock(cell.x, cell.y, cell.z - 1)]?.solid) return true;
-    if (['roof', 'bridge', 'platform', 'floor', 'pipe'].includes(id)) {
+    const lateral = lateralSupport.has(id);
+    if (lateral) {
       if (cardinal.slice(1).some(([dx, dy]) => BLOCKS[this.world.getBlock(cell.x + dx, cell.y + dy, cell.z)]?.solid)) return true;
     }
-    return provisional && [...this.jobs.jobs.values()].some(job => live(job) && job.type === 'build'
-      && job.target.x === cell.x && job.target.y === cell.y && job.target.z === cell.z - 1);
+    return provisional && this.jobs.active().some(job => {
+      if (job.type !== 'build' || !BLOCKS[job.data.block]?.solid) return false;
+      const spacing = Math.abs(job.target.x - cell.x) + Math.abs(job.target.y - cell.y);
+      return (spacing === 0 && job.target.z === cell.z - 1) || (lateral && spacing === 1 && job.target.z === cell.z);
+    });
+  }
+
+  shelterSite(site, facing = 'south') {
+    const plan = shelterPlan(site, facing);
+    const fail = reason => ({ ok: false, reason, plan });
+    if (this.mode !== 'survival' || !this.technology.has(BUILDINGS.roof.tech)) return fail('Investiga Carpintería para construir refugios.');
+    if (!plan.length) return fail('Señala suelo para colocar el refugio.');
+    if (this.stores.some(store => this.overlaps({ ...site, width: 3, height: 3 }, store))) return fail('El refugio se superpone a un almacén.');
+    const planned = new Set(this.jobs.active().filter(job => job.type === 'build').map(job => locator(job.target)));
+    for (let dy = 0; dy < 3; dy++) {
+      for (let dx = 0; dx < 3; dx++) {
+        const { x, y, z } = { x: site.x + dx, y: site.y + dy, z: site.z };
+        if (!this.world.visibility(x, y) || !this.navigator.passable({ x, y, z })) {
+          return fail('Se requieren 3 × 3 casillas planas, secas y exploradas.');
+        }
+        for (let height = z; height <= z + 2; height++) {
+          if (this.world.getBlock(x, y, height) !== 'air' || this.liquids.get(x, y, height)?.amount || planned.has(locator({ x, y, z: height }))) {
+            return fail('Hay bloques, líquidos o planos en el espacio del refugio.');
+          }
+        }
+      }
+    }
+    const door = plan.find(tile => tile.building === 'door');
+    const outside = { x: door.x + (door.x - site.x - 1), y: door.y + (door.y - site.y - 1) };
+    const outsideUsable = [0, -1].some(dz => this.navigator.canStep(door, { ...outside, z: site.z + dz }));
+    if (!outsideUsable) return fail('Gira la puerta hacia un terreno transitable.');
+    return { ok: true, plan };
+  }
+
+  planShelter(site, facing) {
+    const result = this.shelterSite(site, facing);
+    if (!result.ok) return result;
+    for (const { building, ...cell } of result.plan) {
+      const job = this.designate('build', cell, { building, exact: true });
+      job.data.shelter = true;
+    }
+    return { ok: true, message: 'Refugio designado · ' + result.plan.length + ' planos' };
   }
 
   addUnique(type, target, data) {
@@ -450,6 +508,7 @@ export class Colony {
       if (!this.buildValid(site, spec.block)) return null;
       return this.addUnique('build', site, {
         label: spec.label, block: spec.block, buildingId: id, station: spec.station, orientation: options.orientation,
+        ...(id === 'farm' && Object.hasOwn(CROPS, options.crop) ? { crop: options.crop } : {}),
         cost: spec.cost ?? {}, delivered: {}, duration: spec.duration ?? (spec.station ? 5 : 2.8),
         assigned, priority,
       });
@@ -697,6 +756,16 @@ export class Colony {
       this.cancelJob(job.id);
       return false;
     }
+    if (cropJobs.has(job.type)) {
+      const farm = this.station(job.data.stationId);
+      const state = farm?.kind === 'farm' && this.farmState(farm);
+      const allowed = state && (job.data.crop ?? 'grain') === state.crop.id
+        && (job.type === 'sow' ? state.canSow : job.type === 'harvest' ? state.ready : state.needsWater);
+      if (!allowed) {
+        this.cancelJob(job.id);
+        return false;
+      }
+    }
     return true;
   }
 
@@ -724,7 +793,10 @@ export class Colony {
     if (job.type === 'build') {
       if (!this.changeBlock(x, y, z, job.data.block, job.data.orientation)) return null;
       const kind = job.data.station || (STATIONS[job.data.buildingId] && job.data.buildingId);
-      if (kind) this.stations.push(makeStation(this.id('estacion'), kind, target));
+      if (kind) {
+        const farmOptions = kind === 'farm' && job.data.crop ? { crop: job.data.crop } : {};
+        this.stations.push(makeStation(this.id('estacion'), kind, target, farmOptions));
+      }
       if (job.data.buildingId === 'chest') {
         const chest = makeStore(this.id('almacen'), target, { name: 'Cofre',
           inventory: { slots: 20, maxWeight: 140 } });
@@ -781,7 +853,7 @@ export class Colony {
       this.achievement('research');
       this.note('Nuevo conocimiento · ' + TECH[job.data.techId].label + '.', 'success');
     }
-    if (['sow', 'irrigate', 'harvest'].includes(job.type)) {
+    if (cropJobs.has(job.type)) {
       const farm = this.station(job.data.stationId);
       if (!farm) return null;
       if (job.type === 'sow') {
@@ -793,7 +865,7 @@ export class Colony {
         farm.planted = false;
         farm.growth = 0;
         this.achievement('harvest');
-        return { grain: 3, seeds: 1 };
+        return cropYield(farm);
       }
       job.data.delivered = {};
     }
@@ -801,20 +873,34 @@ export class Colony {
   }
 
   farm(dt) {
-    for (const station of this.stations.filter(entry => entry.kind === 'farm')) {
-      const config = { stationId: station.id, duration: 2, priority: 3 };
-      if (!station.planted) {
-        if (this.ledger.count('seeds') > 0) this.addUnique('sow', roundCell(station), { ...config, label: 'Sembrar', cost: { seeds: 1 } });
-        continue;
-      }
-      const moisture = this.world.column(station.x, station.y).humidity ?? 0.5;
-      station.watered = Math.max(0, (station.watered ?? 0) - dt / 105);
-      if (station.watered < 0.18 && this.ledger.count('water') > 0) {
-        this.addUnique('irrigate', roundCell(station), { ...config, label: 'Regar', cost: { water: 1 } });
-      }
-      station.growth = Math.min(1, (station.growth ?? 0) + dt * (0.009 + moisture * 0.004 + station.watered * 0.013));
-      if (station.growth >= 1) this.addUnique('harvest', roundCell(station), { ...config, label: 'Cosechar' });
+    for (const farm of this.stations) {
+      if (farm.kind !== 'farm') continue;
+      const { crop, canSow, needsWater, ready } = growCrop(farm, this.world.column(farm.x, farm.y), this.clock.day, dt);
+      const config = { stationId: farm.id, crop: crop.id, duration: 2, priority: 3 };
+      const cell = roundCell(farm);
+      if (canSow && this.ledger.count(crop.seed) > 0) this.addUnique('sow', cell, {
+        ...config, label: 'Sembrar · ' + crop.label, cost: { [crop.seed]: 1 },
+      });
+      if (needsWater && this.ledger.count('water') > 0) this.addUnique('irrigate', cell, {
+        ...config, label: 'Regar · ' + crop.label, cost: { water: 1 },
+      });
+      if (ready) this.addUnique('harvest', cell, { ...config, label: 'Cosechar · ' + crop.label });
     }
+  }
+
+  farmState(farm) {
+    return cropStatus(farm, this.world.column(farm.x, farm.y), this.clock.day);
+  }
+
+  setCrop(id, crop) {
+    const farm = this.station(id);
+    if (this.mode !== 'survival' || farm?.kind !== 'farm' || !Object.hasOwn(CROPS, crop) || farm.planted) return false;
+    if ((farm.crop ?? 'grain') === crop) return true;
+    for (const job of this.jobs.active()) {
+      if (job.type === 'sow' && job.data.stationId === id) this.cancelJob(job.id);
+    }
+    farm.crop = crop;
+    return true;
   }
 
   queueHauls() {
@@ -849,7 +935,8 @@ export class Colony {
   }
 
   balanceSupplies() {
-    const food = ['meal', 'rations', 'berries', 'grain', 'raw_meat', 'fish'].reduce((n, id) => n + this.ledger.count(id), 0);
+    const food = ['meal', 'rations', 'berries', 'grain', 'turnip', 'beans', 'raw_meat', 'fish']
+      .reduce((n, id) => n + this.ledger.count(id), 0);
     const water = this.ledger.count('water') + this.ledger.count('clean_water');
     const living = this.units.filter(unit => unit.health > 0).length;
     this.alerts = [];

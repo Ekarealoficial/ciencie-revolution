@@ -32,11 +32,17 @@ En una pantalla táctil, toca una unidad y luego su destino. También puedes mov
 - Bruma es un burro de carga y Canela es una llama. Selecciónalos para moverlos y abre su ficha para cambiar la manta, la montura o las alforjas. **Descargar** envía a un habitante a retirar la carga y llevarla al almacén.
 - En **Ganado**, entrega raciones compatibles a animales salvajes para ganar su confianza. Con Agricultura, designa un corral desde **Extracción** y abre **Ganado** para encargar su cerca y puerta. Los cuidadores pueden recoger productos de los animales asignados a un corral cerrado.
 
+Los campamentos nuevos incluyen a Bruma y Canela. Si cargas una partida anterior, puedes incorporar burros y llamas domesticándolos.
+
+## Huertos y refugios
+
+- Investiga **Agricultura** y elige cereal, nabo o frijol al diseñar un huerto o desde la ficha de una parcela vacía. La temperatura, la humedad y la estación afectan al crecimiento. Los trabajadores transportan semillas y agua, y llevan la cosecha al almacén. Puedes seleccionar semillas de nabo y frijol a partir de semillas silvestres en el banco de trabajo.
+- Con **Carpintería**, elige **Refugio compacto** en Construcción, orienta la puerta y marca una esquina en terreno plano. Los habitantes construyen las paredes, la puerta y el techo con materiales del almacén. Usa el corte por niveles y **Inspeccionar interior** para ver cuántas casillas y entradas tiene. Los habitantes que descansan dentro recuperan el descanso más rápido.
+
 ## Producción y automatización
 
 - En **Fabricación**, **Encolar** deja que un habitante trabaje en la estación. **Manual** abre sus mandos después de que lleguen los ingredientes. Sigue la fase y los indicadores de la estación. Las escalas de química y metalurgia pertenecen al juego.
 - **Mínimo en almacén** activa una regla que fabrica los lotes necesarios si hay materiales. Se cuentan los lotes en curso y las entregas ya preparadas.
-- En **Tecnología**, investiga agricultura para construir un huerto. Los trabajadores llevan semillas y agua, y cosechan el grano cuando crece.
 - Las ruedas hidráulicas se alimentan de agua en movimiento y transmiten fuerza por ejes y engranajes adyacentes. Las cintas orientables llevan productos a depósitos con capacidad y respetan sus filtros y prioridades. Las bombas elevan agua hacia el conducto superior. Desde **Trabajos → Máquinas** puedes orientar una cinta o una bomba y encargar reparaciones.
 
 ## Desarrollo

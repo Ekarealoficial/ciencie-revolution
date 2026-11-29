@@ -1123,7 +1123,8 @@ export class Renderer {
       if (['extract','mine','dig','chop'].includes(job.type) && !job.data.performed) appendMining(g.marks,job,frame,this.quality>0);
     }
     appendFaceMark(g.marks,view.hover,frame,[0.98,0.94,0.68,0.22]);
-    appendPreview(g.marks,view.hover?.preview,frame);
+    const preview = view.hover?.preview;
+    for (const cell of Array.isArray(preview) ? preview : [preview]) appendPreview(g.marks,cell,frame);
     if (frame.activeLights || frame.environment.night > 0.05) appendEffects(g.effects,frame,this.quality);
     for (const [name, mesh] of Object.entries(this.layers)) mesh.upload(g[name]);
   }

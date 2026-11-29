@@ -63,7 +63,8 @@ export function foundSettlement(game) {
 
   const store = makeStore(game.id('almacen'), spot(-3, 1), { name: 'Almacén del campamento', width: 2, height: 2,
     inventory: { slots: 42, maxWeight: 320 } });
-  const startingItems = { wood: 13, stone: 10, berries: 14, rations: 6, water: 13, seeds: 6, planks: 4, coal: 3, dirt: 6, clay: 3,
+  const startingItems = { wood: 13, stone: 10, berries: 14, rations: 6, water: 13, seeds: 6, turnip_seed: 2, bean_seed: 2,
+    planks: 4, coal: 3, dirt: 6, clay: 3,
     stone_axe: 1, stone_pick: 1, hammer: 1, hoe: 1, water_flask: 1, stone_shovel: 1, cloth_hood: 1, woven_tunic: 1, traveler_cloak: 1, animal_blanket: 1 };
   for (const [item, amount] of Object.entries(startingItems)) store.inventory.add(item, amount);
   game.stores.push(store);

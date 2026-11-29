@@ -154,6 +154,85 @@ test('la agricultura requiere investigación, semillas y trabajo físico', () =>
   assert.ok(game.ledger.count('seeds') < 6);
 });
 
+test('cambiar de cultivo sustituye el trabajo de siembra y guarda el progreso de la parcela', () => {
+  const game = new Colony(options);
+  game.technology.add('farm');
+  const tile = { x: 3, y: 2, z: game.world.surface(3, 2) };
+  const build = game.designate('farm', tile, { exact: true, crop: 'bean' });
+  advanceUntil(game, () => build.state === 'done');
+  const farm = game.stations.find(station => station.kind === 'farm');
+  game.farm(0);
+  const sow = game.jobs.active().find(job => job.type === 'sow');
+  const seeds = game.ledger.count('bean_seed');
+  assert.equal(sow.data.crop, 'bean');
+  assert.ok(game.setCrop(farm.id, 'turnip'));
+  assert.equal(sow.state, 'canceled');
+  advanceUntil(game, () => farm.planted && farm.watered > 0);
+  assert.equal(game.ledger.count('bean_seed'), seeds);
+  assert.equal(game.ledger.count('turnip_seed'), 1);
+  assert.equal(game.setCrop(farm.id, 'bean'), false);
+  assert.ok(game.jobs.active().every(job => job.type !== 'sow'));
+
+  const restored = Colony.fromSnapshot(game.snapshot(), options);
+  const savedFarm = restored.station(farm.id);
+  const growth = savedFarm.growth;
+  assert.equal(restored.farmState(savedFarm).crop.id, 'turnip');
+  restored.tick(0.1);
+  assert.equal(savedFarm.growth, growth);
+  advanceUntil(restored, () => restored.ledger.count('turnip') === 2);
+  assert.equal(restored.ledger.count('grain'), 0);
+});
+
+test('una partida previa puede obtener semillas de cultivos nuevos en el banco', () => {
+  const game = new Colony(options);
+  game.technology.add('farm');
+  const store = game.stores[0].inventory;
+  store.take('bean_seed', store.count('bean_seed'));
+  const seeds = game.ledger.count('seeds');
+  assert.equal(game.queueCraft('sort_bean_seed'), 1);
+  advanceUntil(game, () => game.ledger.count('bean_seed') === 1);
+  assert.equal(game.ledger.count('seeds'), seeds - 2);
+});
+
+test('un refugio consume los materiales del plano, permite entrar y mejora el descanso', () => {
+  const game = new Colony(options);
+  const site = { x: 0, y: 1, z: game.world.surface(0, 1) };
+  assert.equal(game.planShelter(site).ok, false);
+  game.technology.add('carpentry');
+  game.stores[0].inventory.add('stone', 30);
+  game.stores[0].inventory.add('planks', 20);
+  const before = [game.ledger.count('stone'), game.ledger.count('planks')];
+  assert.equal(game.planShelter(site).ok, true);
+  assert.equal(game.planShelter(site).ok, false);
+  const jobs = game.jobs.active().filter(job => job.data.shelter);
+  assert.equal(jobs.length, 24);
+  assert.equal(game.world.getBlock(site.x, site.y, site.z), 'air');
+  advanceUntil(game, () => jobs.every(job => job.state === 'done'));
+  assert.deepEqual([game.ledger.count('stone'), game.ledger.count('planks')], [before[0] - 28, before[1] - 20]);
+  const center = { x: site.x + 1, y: site.y + 1, z: site.z };
+  const room = game.rooms.inspect(center);
+  assert.equal(room.enclosed, true);
+  assert.equal(room.doorCount, 1);
+
+  const restored = Colony.fromSnapshot(game.snapshot(), options);
+  const sleeper = restored.units[0];
+  restored.command([sleeper.id], center, { kind: 'move' });
+  advanceUntil(restored, () => sleeper.cell.x === center.x && sleeper.cell.y === center.y);
+  const fire = restored.stations.find(station => station.kind === 'campfire');
+  restored.changeBlock(fire.x, fire.y, fire.z, 'air');
+  sleeper.needs.rest = 50;
+  restored.command([sleeper.id], null, { kind: 'rest' });
+  advanceUntil(restored, () => sleeper.activity === 'sleep');
+  const rested = sleeper.needs.rest;
+  restored.tick(0.1);
+  const inside = sleeper.needs.rest - rested;
+  restored.changeBlock(center.x, center.y, center.z + 2, 'air');
+  assert.equal(restored.rooms.inspect(center).enclosed, false);
+  const afterOpening = sleeper.needs.rest;
+  restored.tick(0.1);
+  assert.ok(inside > sleeper.needs.rest - afterOpening);
+});
+
 test('ordenar una entrega cambia inventarios físicos y permite equipar y quitar la herramienta', () => {
   const game = new Colony(options);
   const unit = game.units[0];

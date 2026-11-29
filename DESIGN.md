@@ -21,11 +21,16 @@ La campaña y el modo creativo tienen partidas separadas. El segundo permite edi
 | Actores y navegación | Rutas en tres dimensiones, posiciones interpoladas, necesidades, habilidades y fauna |
 | Economía | Existencias físicas, inventarios acotados, reservas y órdenes reclamables |
 | Producción | Recetas, estaciones, procesos manuales y automáticos, tecnologías y reglas de existencias |
-| Simulación de colonia | Reloj, órdenes, ejecución de trabajos, cultivos, consumo y eventos |
+| Simulación de colonia | Reloj, estaciones agrícolas, órdenes, ejecución de trabajos, consumo y eventos |
+| Construcción e interiores | Planos con costes por bloque, plantilla con apoyos, inspección de suelo, paredes, techos y accesos |
 | Presentación | Render isométrico, sprites originales, cámara y controles RTS |
 | Persistencia | Partidas versionadas en IndexedDB y archivos JSON exportables |
 
 Los datos de simulación son independientes del renderizado. El mundo se reconstruye desde su semilla y guarda las modificaciones, los líquidos alterados y el terreno explorado. La cámara solicita los chunks de su entorno. Los habitantes y el trabajo activo mantienen sus regiones accesibles mientras el jugador mira otra parte del mapa.
+
+El año agrícola tiene cuatro estaciones de cinco días. Cada cultivo combina tasas de crecimiento con límites de temperatura y temporada. Los trabajadores reservan y entregan semillas y agua con el sistema de órdenes habitual. Las parcelas y los trabajos activos conservan su estado en la partida.
+
+La plantilla de refugio coloca 24 planos y retrasa cada trabajo que aún necesita un bloque de apoyo. La inspección de interiores sigue el espacio bajo techo desde una casilla transitable y detecta huecos en suelo, paredes y cubierta. El resultado se reutiliza hasta que cambia el terreno. Los habitantes se recuperan más rápido si descansan dentro.
 
 ## Arte y ficción
 

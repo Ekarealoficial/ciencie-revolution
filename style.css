@@ -100,6 +100,7 @@ kbd { color: #c0cbb6; font: 600 10px/1 var(--mono); }
 .clock-head strong { font-size: 12px; }
 .clock-head small { color: #bdc9ac; font-size: 9px; margin-top: 3px; }
 .clock-head time { font: 700 14px/1 var(--mono); color: var(--gold-light); }
+.clock-calendar { text-align: right; }
 .solar-track { height: 3px; margin-top: 8px; background: linear-gradient(90deg,#4a5b67 0 21%,#9a7e44 29%,#dbc879 47% 58%,#9d794c 73%,#4a5b67 81%); position: relative; }
 .solar-track span { position: absolute; left: 33%; top: -1px; width: 5px; height: 5px; background: #fff3cc; box-shadow: 0 0 0 1px #192719; transform: translateX(-50%); }
 .speeds { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; margin-top: 7px; }

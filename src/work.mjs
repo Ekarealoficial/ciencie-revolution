@@ -5,7 +5,7 @@ import { RECIPES, STATIONS, applyStationAction, cancelProcess, startProcess, ste
 import { distance, sameCell } from './scenario.mjs';
 
 const provisions = {
-  eat: ['rations', 'meal', 'berries', 'grain', 'raw_meat', 'fish'],
+  eat: ['rations', 'meal', 'berries', 'grain', 'turnip', 'beans', 'raw_meat', 'fish'],
   drink: ['clean_water', 'water'],
 };
 const labor = {
@@ -55,6 +55,12 @@ export class Workers {
   takeJob(actor, job) {
     if (!job || !workRemains(job) || job.owner || !matches(actor, job)
       || (job.data.retryAt ?? 0) > this.game.elapsed) return false;
+    if (job.type === 'build' && job.data.shelter && !this.game.buildValid(job.target, job.data.block, false)) {
+      const { x, y, z } = job.target;
+      if (this.game.world.getBlock(x, y, z) !== 'air') this.game.cancelJob(job.id);
+      else job.data.status = 'Esperando un bloque de apoyo';
+      return false;
+    }
     if (job.type === 'craft') {
       const station = this.game.station(job.data.stationId);
       if (!station || (station.jobId && station.jobId !== job.id)) return false;
@@ -340,7 +346,7 @@ export class Workers {
       game.cancelJob(job.id);
       return;
     }
-    const goals = game.approach(target, job.type === 'build');
+    const goals = job.type === 'build' ? game.constructionApproach(target, job.data.block) : game.approach(target);
     const status = this.travel(actor, goals, dt, Object.keys(work.cargo).length ? 'carry' : 'walk');
     if (status === 'blocked') return this.release(actor, { retry: 3, reason: 'Sitio sin camino seguro' });
     if (status !== 'arrived') return;
