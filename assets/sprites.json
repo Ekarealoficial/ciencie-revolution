@@ -1,0 +1,2322 @@
+[
+  {
+    "kind": "settler",
+    "activity": "idle",
+    "facing": 0,
+    "frame": 0,
+    "x": 0,
+    "y": 0,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "settler",
+    "activity": "idle",
+    "facing": 0,
+    "frame": 2,
+    "x": 40,
+    "y": 0,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "settler",
+    "activity": "idle",
+    "facing": 1,
+    "frame": 0,
+    "x": 80,
+    "y": 0,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "settler",
+    "activity": "idle",
+    "facing": 1,
+    "frame": 2,
+    "x": 120,
+    "y": 0,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "settler",
+    "activity": "idle",
+    "facing": 2,
+    "frame": 0,
+    "x": 160,
+    "y": 0,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "settler",
+    "activity": "idle",
+    "facing": 2,
+    "frame": 2,
+    "x": 200,
+    "y": 0,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "settler",
+    "activity": "idle",
+    "facing": 3,
+    "frame": 0,
+    "x": 240,
+    "y": 0,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "settler",
+    "activity": "idle",
+    "facing": 3,
+    "frame": 2,
+    "x": 280,
+    "y": 0,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "settler",
+    "activity": "walk",
+    "facing": 0,
+    "frame": 0,
+    "x": 0,
+    "y": 48,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "settler",
+    "activity": "walk",
+    "facing": 0,
+    "frame": 2,
+    "x": 40,
+    "y": 48,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "settler",
+    "activity": "walk",
+    "facing": 1,
+    "frame": 0,
+    "x": 80,
+    "y": 48,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "settler",
+    "activity": "walk",
+    "facing": 1,
+    "frame": 2,
+    "x": 120,
+    "y": 48,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "settler",
+    "activity": "walk",
+    "facing": 2,
+    "frame": 0,
+    "x": 160,
+    "y": 48,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "settler",
+    "activity": "walk",
+    "facing": 2,
+    "frame": 2,
+    "x": 200,
+    "y": 48,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "settler",
+    "activity": "walk",
+    "facing": 3,
+    "frame": 0,
+    "x": 240,
+    "y": 48,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "settler",
+    "activity": "walk",
+    "facing": 3,
+    "frame": 2,
+    "x": 280,
+    "y": 48,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "settler",
+    "activity": "mine",
+    "facing": 0,
+    "frame": 0,
+    "x": 0,
+    "y": 96,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "settler",
+    "activity": "mine",
+    "facing": 0,
+    "frame": 2,
+    "x": 40,
+    "y": 96,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "settler",
+    "activity": "mine",
+    "facing": 1,
+    "frame": 0,
+    "x": 80,
+    "y": 96,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "settler",
+    "activity": "mine",
+    "facing": 1,
+    "frame": 2,
+    "x": 120,
+    "y": 96,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "settler",
+    "activity": "mine",
+    "facing": 2,
+    "frame": 0,
+    "x": 160,
+    "y": 96,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "settler",
+    "activity": "mine",
+    "facing": 2,
+    "frame": 2,
+    "x": 200,
+    "y": 96,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "settler",
+    "activity": "mine",
+    "facing": 3,
+    "frame": 0,
+    "x": 240,
+    "y": 96,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "settler",
+    "activity": "mine",
+    "facing": 3,
+    "frame": 2,
+    "x": 280,
+    "y": 96,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "settler",
+    "activity": "carry",
+    "facing": 0,
+    "frame": 0,
+    "x": 0,
+    "y": 144,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "settler",
+    "activity": "carry",
+    "facing": 0,
+    "frame": 2,
+    "x": 40,
+    "y": 144,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "settler",
+    "activity": "carry",
+    "facing": 1,
+    "frame": 0,
+    "x": 80,
+    "y": 144,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "settler",
+    "activity": "carry",
+    "facing": 1,
+    "frame": 2,
+    "x": 120,
+    "y": 144,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "settler",
+    "activity": "carry",
+    "facing": 2,
+    "frame": 0,
+    "x": 160,
+    "y": 144,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "settler",
+    "activity": "carry",
+    "facing": 2,
+    "frame": 2,
+    "x": 200,
+    "y": 144,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "settler",
+    "activity": "carry",
+    "facing": 3,
+    "frame": 0,
+    "x": 240,
+    "y": 144,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "settler",
+    "activity": "carry",
+    "facing": 3,
+    "frame": 2,
+    "x": 280,
+    "y": 144,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "settler",
+    "activity": "sleep",
+    "facing": 0,
+    "frame": 0,
+    "x": 0,
+    "y": 192,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "settler",
+    "activity": "sleep",
+    "facing": 0,
+    "frame": 2,
+    "x": 40,
+    "y": 192,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "settler",
+    "activity": "sleep",
+    "facing": 1,
+    "frame": 0,
+    "x": 80,
+    "y": 192,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "settler",
+    "activity": "sleep",
+    "facing": 1,
+    "frame": 2,
+    "x": 120,
+    "y": 192,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "settler",
+    "activity": "sleep",
+    "facing": 2,
+    "frame": 0,
+    "x": 160,
+    "y": 192,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "settler",
+    "activity": "sleep",
+    "facing": 2,
+    "frame": 2,
+    "x": 200,
+    "y": 192,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "settler",
+    "activity": "sleep",
+    "facing": 3,
+    "frame": 0,
+    "x": 240,
+    "y": 192,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "settler",
+    "activity": "sleep",
+    "facing": 3,
+    "frame": 2,
+    "x": 280,
+    "y": 192,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "settler",
+    "activity": "build",
+    "facing": 0,
+    "frame": 0,
+    "x": 0,
+    "y": 240,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "settler",
+    "activity": "build",
+    "facing": 0,
+    "frame": 2,
+    "x": 40,
+    "y": 240,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "settler",
+    "activity": "build",
+    "facing": 1,
+    "frame": 0,
+    "x": 80,
+    "y": 240,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "settler",
+    "activity": "build",
+    "facing": 1,
+    "frame": 2,
+    "x": 120,
+    "y": 240,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "settler",
+    "activity": "build",
+    "facing": 2,
+    "frame": 0,
+    "x": 160,
+    "y": 240,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "settler",
+    "activity": "build",
+    "facing": 2,
+    "frame": 2,
+    "x": 200,
+    "y": 240,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "settler",
+    "activity": "build",
+    "facing": 3,
+    "frame": 0,
+    "x": 240,
+    "y": 240,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "settler",
+    "activity": "build",
+    "facing": 3,
+    "frame": 2,
+    "x": 280,
+    "y": 240,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "settler",
+    "activity": "eat",
+    "facing": 0,
+    "frame": 0,
+    "x": 0,
+    "y": 288,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "settler",
+    "activity": "eat",
+    "facing": 0,
+    "frame": 2,
+    "x": 40,
+    "y": 288,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "settler",
+    "activity": "eat",
+    "facing": 1,
+    "frame": 0,
+    "x": 80,
+    "y": 288,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "settler",
+    "activity": "eat",
+    "facing": 1,
+    "frame": 2,
+    "x": 120,
+    "y": 288,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "settler",
+    "activity": "eat",
+    "facing": 2,
+    "frame": 0,
+    "x": 160,
+    "y": 288,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "settler",
+    "activity": "eat",
+    "facing": 2,
+    "frame": 2,
+    "x": 200,
+    "y": 288,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "settler",
+    "activity": "eat",
+    "facing": 3,
+    "frame": 0,
+    "x": 240,
+    "y": 288,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "settler",
+    "activity": "eat",
+    "facing": 3,
+    "frame": 2,
+    "x": 280,
+    "y": 288,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "settler",
+    "activity": "attack",
+    "facing": 0,
+    "frame": 0,
+    "x": 0,
+    "y": 336,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "settler",
+    "activity": "attack",
+    "facing": 0,
+    "frame": 2,
+    "x": 40,
+    "y": 336,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "settler",
+    "activity": "attack",
+    "facing": 1,
+    "frame": 0,
+    "x": 80,
+    "y": 336,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "settler",
+    "activity": "attack",
+    "facing": 1,
+    "frame": 2,
+    "x": 120,
+    "y": 336,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "settler",
+    "activity": "attack",
+    "facing": 2,
+    "frame": 0,
+    "x": 160,
+    "y": 336,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "settler",
+    "activity": "attack",
+    "facing": 2,
+    "frame": 2,
+    "x": 200,
+    "y": 336,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "settler",
+    "activity": "attack",
+    "facing": 3,
+    "frame": 0,
+    "x": 240,
+    "y": 336,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "settler",
+    "activity": "attack",
+    "facing": 3,
+    "frame": 2,
+    "x": 280,
+    "y": 336,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "sheep",
+    "activity": "roam",
+    "facing": 0,
+    "frame": 0,
+    "x": 0,
+    "y": 384,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "sheep",
+    "activity": "roam",
+    "facing": 0,
+    "frame": 2,
+    "x": 40,
+    "y": 384,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "sheep",
+    "activity": "roam",
+    "facing": 1,
+    "frame": 0,
+    "x": 80,
+    "y": 384,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "sheep",
+    "activity": "roam",
+    "facing": 1,
+    "frame": 2,
+    "x": 120,
+    "y": 384,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "sheep",
+    "activity": "roam",
+    "facing": 2,
+    "frame": 0,
+    "x": 160,
+    "y": 384,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "sheep",
+    "activity": "roam",
+    "facing": 2,
+    "frame": 2,
+    "x": 200,
+    "y": 384,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "sheep",
+    "activity": "roam",
+    "facing": 3,
+    "frame": 0,
+    "x": 240,
+    "y": 384,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "sheep",
+    "activity": "roam",
+    "facing": 3,
+    "frame": 2,
+    "x": 280,
+    "y": 384,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "cow",
+    "activity": "roam",
+    "facing": 0,
+    "frame": 0,
+    "x": 0,
+    "y": 432,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "cow",
+    "activity": "roam",
+    "facing": 0,
+    "frame": 2,
+    "x": 40,
+    "y": 432,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "cow",
+    "activity": "roam",
+    "facing": 1,
+    "frame": 0,
+    "x": 80,
+    "y": 432,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "cow",
+    "activity": "roam",
+    "facing": 1,
+    "frame": 2,
+    "x": 120,
+    "y": 432,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "cow",
+    "activity": "roam",
+    "facing": 2,
+    "frame": 0,
+    "x": 160,
+    "y": 432,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "cow",
+    "activity": "roam",
+    "facing": 2,
+    "frame": 2,
+    "x": 200,
+    "y": 432,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "cow",
+    "activity": "roam",
+    "facing": 3,
+    "frame": 0,
+    "x": 240,
+    "y": 432,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "cow",
+    "activity": "roam",
+    "facing": 3,
+    "frame": 2,
+    "x": 280,
+    "y": 432,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "rabbit",
+    "activity": "roam",
+    "facing": 0,
+    "frame": 0,
+    "x": 0,
+    "y": 480,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "rabbit",
+    "activity": "roam",
+    "facing": 0,
+    "frame": 2,
+    "x": 40,
+    "y": 480,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "rabbit",
+    "activity": "roam",
+    "facing": 1,
+    "frame": 0,
+    "x": 80,
+    "y": 480,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "rabbit",
+    "activity": "roam",
+    "facing": 1,
+    "frame": 2,
+    "x": 120,
+    "y": 480,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "rabbit",
+    "activity": "roam",
+    "facing": 2,
+    "frame": 0,
+    "x": 160,
+    "y": 480,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "rabbit",
+    "activity": "roam",
+    "facing": 2,
+    "frame": 2,
+    "x": 200,
+    "y": 480,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "rabbit",
+    "activity": "roam",
+    "facing": 3,
+    "frame": 0,
+    "x": 240,
+    "y": 480,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "rabbit",
+    "activity": "roam",
+    "facing": 3,
+    "frame": 2,
+    "x": 280,
+    "y": 480,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "deer",
+    "activity": "roam",
+    "facing": 0,
+    "frame": 0,
+    "x": 0,
+    "y": 528,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "deer",
+    "activity": "roam",
+    "facing": 0,
+    "frame": 2,
+    "x": 40,
+    "y": 528,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "deer",
+    "activity": "roam",
+    "facing": 1,
+    "frame": 0,
+    "x": 80,
+    "y": 528,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "deer",
+    "activity": "roam",
+    "facing": 1,
+    "frame": 2,
+    "x": 120,
+    "y": 528,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "deer",
+    "activity": "roam",
+    "facing": 2,
+    "frame": 0,
+    "x": 160,
+    "y": 528,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "deer",
+    "activity": "roam",
+    "facing": 2,
+    "frame": 2,
+    "x": 200,
+    "y": 528,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "deer",
+    "activity": "roam",
+    "facing": 3,
+    "frame": 0,
+    "x": 240,
+    "y": 528,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "deer",
+    "activity": "roam",
+    "facing": 3,
+    "frame": 2,
+    "x": 280,
+    "y": 528,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "chicken",
+    "activity": "roam",
+    "facing": 0,
+    "frame": 0,
+    "x": 0,
+    "y": 576,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "chicken",
+    "activity": "roam",
+    "facing": 0,
+    "frame": 2,
+    "x": 40,
+    "y": 576,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "chicken",
+    "activity": "roam",
+    "facing": 1,
+    "frame": 0,
+    "x": 80,
+    "y": 576,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "chicken",
+    "activity": "roam",
+    "facing": 1,
+    "frame": 2,
+    "x": 120,
+    "y": 576,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "chicken",
+    "activity": "roam",
+    "facing": 2,
+    "frame": 0,
+    "x": 160,
+    "y": 576,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "chicken",
+    "activity": "roam",
+    "facing": 2,
+    "frame": 2,
+    "x": 200,
+    "y": 576,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "chicken",
+    "activity": "roam",
+    "facing": 3,
+    "frame": 0,
+    "x": 240,
+    "y": 576,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "chicken",
+    "activity": "roam",
+    "facing": 3,
+    "frame": 2,
+    "x": 280,
+    "y": 576,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "boar",
+    "activity": "roam",
+    "facing": 0,
+    "frame": 0,
+    "x": 0,
+    "y": 624,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "boar",
+    "activity": "roam",
+    "facing": 0,
+    "frame": 2,
+    "x": 40,
+    "y": 624,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "boar",
+    "activity": "roam",
+    "facing": 1,
+    "frame": 0,
+    "x": 80,
+    "y": 624,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "boar",
+    "activity": "roam",
+    "facing": 1,
+    "frame": 2,
+    "x": 120,
+    "y": 624,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "boar",
+    "activity": "roam",
+    "facing": 2,
+    "frame": 0,
+    "x": 160,
+    "y": 624,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "boar",
+    "activity": "roam",
+    "facing": 2,
+    "frame": 2,
+    "x": 200,
+    "y": 624,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "boar",
+    "activity": "roam",
+    "facing": 3,
+    "frame": 0,
+    "x": 240,
+    "y": 624,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "boar",
+    "activity": "roam",
+    "facing": 3,
+    "frame": 2,
+    "x": 280,
+    "y": 624,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "wolf",
+    "activity": "roam",
+    "facing": 0,
+    "frame": 0,
+    "x": 0,
+    "y": 672,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "wolf",
+    "activity": "roam",
+    "facing": 0,
+    "frame": 2,
+    "x": 40,
+    "y": 672,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "wolf",
+    "activity": "roam",
+    "facing": 1,
+    "frame": 0,
+    "x": 80,
+    "y": 672,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "wolf",
+    "activity": "roam",
+    "facing": 1,
+    "frame": 2,
+    "x": 120,
+    "y": 672,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "wolf",
+    "activity": "roam",
+    "facing": 2,
+    "frame": 0,
+    "x": 160,
+    "y": 672,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "wolf",
+    "activity": "roam",
+    "facing": 2,
+    "frame": 2,
+    "x": 200,
+    "y": 672,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "wolf",
+    "activity": "roam",
+    "facing": 3,
+    "frame": 0,
+    "x": 240,
+    "y": 672,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "wolf",
+    "activity": "roam",
+    "facing": 3,
+    "frame": 2,
+    "x": 280,
+    "y": 672,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "bear",
+    "activity": "roam",
+    "facing": 0,
+    "frame": 0,
+    "x": 0,
+    "y": 720,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "bear",
+    "activity": "roam",
+    "facing": 0,
+    "frame": 2,
+    "x": 40,
+    "y": 720,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "bear",
+    "activity": "roam",
+    "facing": 1,
+    "frame": 0,
+    "x": 80,
+    "y": 720,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "bear",
+    "activity": "roam",
+    "facing": 1,
+    "frame": 2,
+    "x": 120,
+    "y": 720,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "bear",
+    "activity": "roam",
+    "facing": 2,
+    "frame": 0,
+    "x": 160,
+    "y": 720,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "bear",
+    "activity": "roam",
+    "facing": 2,
+    "frame": 2,
+    "x": 200,
+    "y": 720,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "bear",
+    "activity": "roam",
+    "facing": 3,
+    "frame": 0,
+    "x": 240,
+    "y": 720,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "bear",
+    "activity": "roam",
+    "facing": 3,
+    "frame": 2,
+    "x": 280,
+    "y": 720,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "fox",
+    "activity": "roam",
+    "facing": 0,
+    "frame": 0,
+    "x": 0,
+    "y": 768,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "fox",
+    "activity": "roam",
+    "facing": 0,
+    "frame": 2,
+    "x": 40,
+    "y": 768,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "fox",
+    "activity": "roam",
+    "facing": 1,
+    "frame": 0,
+    "x": 80,
+    "y": 768,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "fox",
+    "activity": "roam",
+    "facing": 1,
+    "frame": 2,
+    "x": 120,
+    "y": 768,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "fox",
+    "activity": "roam",
+    "facing": 2,
+    "frame": 0,
+    "x": 160,
+    "y": 768,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "fox",
+    "activity": "roam",
+    "facing": 2,
+    "frame": 2,
+    "x": 200,
+    "y": 768,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "fox",
+    "activity": "roam",
+    "facing": 3,
+    "frame": 0,
+    "x": 240,
+    "y": 768,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "fox",
+    "activity": "roam",
+    "facing": 3,
+    "frame": 2,
+    "x": 280,
+    "y": 768,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "water_slime",
+    "activity": "roam",
+    "facing": 0,
+    "frame": 0,
+    "x": 0,
+    "y": 816,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "water_slime",
+    "activity": "roam",
+    "facing": 0,
+    "frame": 2,
+    "x": 40,
+    "y": 816,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "water_slime",
+    "activity": "roam",
+    "facing": 1,
+    "frame": 0,
+    "x": 80,
+    "y": 816,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "water_slime",
+    "activity": "roam",
+    "facing": 1,
+    "frame": 2,
+    "x": 120,
+    "y": 816,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "water_slime",
+    "activity": "roam",
+    "facing": 2,
+    "frame": 0,
+    "x": 160,
+    "y": 816,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "water_slime",
+    "activity": "roam",
+    "facing": 2,
+    "frame": 2,
+    "x": 200,
+    "y": 816,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "water_slime",
+    "activity": "roam",
+    "facing": 3,
+    "frame": 0,
+    "x": 240,
+    "y": 816,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "water_slime",
+    "activity": "roam",
+    "facing": 3,
+    "frame": 2,
+    "x": 280,
+    "y": 816,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "slime",
+    "activity": "roam",
+    "facing": 0,
+    "frame": 0,
+    "x": 0,
+    "y": 864,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "slime",
+    "activity": "roam",
+    "facing": 0,
+    "frame": 2,
+    "x": 40,
+    "y": 864,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "slime",
+    "activity": "roam",
+    "facing": 1,
+    "frame": 0,
+    "x": 80,
+    "y": 864,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "slime",
+    "activity": "roam",
+    "facing": 1,
+    "frame": 2,
+    "x": 120,
+    "y": 864,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "slime",
+    "activity": "roam",
+    "facing": 2,
+    "frame": 0,
+    "x": 160,
+    "y": 864,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "slime",
+    "activity": "roam",
+    "facing": 2,
+    "frame": 2,
+    "x": 200,
+    "y": 864,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "slime",
+    "activity": "roam",
+    "facing": 3,
+    "frame": 0,
+    "x": 240,
+    "y": 864,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "slime",
+    "activity": "roam",
+    "facing": 3,
+    "frame": 2,
+    "x": 280,
+    "y": 864,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "fire_slime",
+    "activity": "roam",
+    "facing": 0,
+    "frame": 0,
+    "x": 0,
+    "y": 912,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "fire_slime",
+    "activity": "roam",
+    "facing": 0,
+    "frame": 2,
+    "x": 40,
+    "y": 912,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "fire_slime",
+    "activity": "roam",
+    "facing": 1,
+    "frame": 0,
+    "x": 80,
+    "y": 912,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "fire_slime",
+    "activity": "roam",
+    "facing": 1,
+    "frame": 2,
+    "x": 120,
+    "y": 912,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "fire_slime",
+    "activity": "roam",
+    "facing": 2,
+    "frame": 0,
+    "x": 160,
+    "y": 912,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "fire_slime",
+    "activity": "roam",
+    "facing": 2,
+    "frame": 2,
+    "x": 200,
+    "y": 912,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "fire_slime",
+    "activity": "roam",
+    "facing": 3,
+    "frame": 0,
+    "x": 240,
+    "y": 912,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "fire_slime",
+    "activity": "roam",
+    "facing": 3,
+    "frame": 2,
+    "x": 280,
+    "y": 912,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "crystal_slime",
+    "activity": "roam",
+    "facing": 0,
+    "frame": 0,
+    "x": 0,
+    "y": 960,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "crystal_slime",
+    "activity": "roam",
+    "facing": 0,
+    "frame": 2,
+    "x": 40,
+    "y": 960,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "crystal_slime",
+    "activity": "roam",
+    "facing": 1,
+    "frame": 0,
+    "x": 80,
+    "y": 960,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "crystal_slime",
+    "activity": "roam",
+    "facing": 1,
+    "frame": 2,
+    "x": 120,
+    "y": 960,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "crystal_slime",
+    "activity": "roam",
+    "facing": 2,
+    "frame": 0,
+    "x": 160,
+    "y": 960,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "crystal_slime",
+    "activity": "roam",
+    "facing": 2,
+    "frame": 2,
+    "x": 200,
+    "y": 960,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "crystal_slime",
+    "activity": "roam",
+    "facing": 3,
+    "frame": 0,
+    "x": 240,
+    "y": 960,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "crystal_slime",
+    "activity": "roam",
+    "facing": 3,
+    "frame": 2,
+    "x": 280,
+    "y": 960,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "golem",
+    "activity": "roam",
+    "facing": 0,
+    "frame": 0,
+    "x": 0,
+    "y": 1008,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "golem",
+    "activity": "roam",
+    "facing": 0,
+    "frame": 2,
+    "x": 40,
+    "y": 1008,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "golem",
+    "activity": "roam",
+    "facing": 1,
+    "frame": 0,
+    "x": 80,
+    "y": 1008,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "golem",
+    "activity": "roam",
+    "facing": 1,
+    "frame": 2,
+    "x": 120,
+    "y": 1008,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "golem",
+    "activity": "roam",
+    "facing": 2,
+    "frame": 0,
+    "x": 160,
+    "y": 1008,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "golem",
+    "activity": "roam",
+    "facing": 2,
+    "frame": 2,
+    "x": 200,
+    "y": 1008,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "golem",
+    "activity": "roam",
+    "facing": 3,
+    "frame": 0,
+    "x": 240,
+    "y": 1008,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "golem",
+    "activity": "roam",
+    "facing": 3,
+    "frame": 2,
+    "x": 280,
+    "y": 1008,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "spirit",
+    "activity": "roam",
+    "facing": 0,
+    "frame": 0,
+    "x": 0,
+    "y": 1056,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "spirit",
+    "activity": "roam",
+    "facing": 0,
+    "frame": 2,
+    "x": 40,
+    "y": 1056,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "spirit",
+    "activity": "roam",
+    "facing": 1,
+    "frame": 0,
+    "x": 80,
+    "y": 1056,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "spirit",
+    "activity": "roam",
+    "facing": 1,
+    "frame": 2,
+    "x": 120,
+    "y": 1056,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "spirit",
+    "activity": "roam",
+    "facing": 2,
+    "frame": 0,
+    "x": 160,
+    "y": 1056,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "spirit",
+    "activity": "roam",
+    "facing": 2,
+    "frame": 2,
+    "x": 200,
+    "y": 1056,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "spirit",
+    "activity": "roam",
+    "facing": 3,
+    "frame": 0,
+    "x": 240,
+    "y": 1056,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "spirit",
+    "activity": "roam",
+    "facing": 3,
+    "frame": 2,
+    "x": 280,
+    "y": 1056,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "water_elemental",
+    "activity": "roam",
+    "facing": 0,
+    "frame": 0,
+    "x": 0,
+    "y": 1104,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "water_elemental",
+    "activity": "roam",
+    "facing": 0,
+    "frame": 2,
+    "x": 40,
+    "y": 1104,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "water_elemental",
+    "activity": "roam",
+    "facing": 1,
+    "frame": 0,
+    "x": 80,
+    "y": 1104,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "water_elemental",
+    "activity": "roam",
+    "facing": 1,
+    "frame": 2,
+    "x": 120,
+    "y": 1104,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "water_elemental",
+    "activity": "roam",
+    "facing": 2,
+    "frame": 0,
+    "x": 160,
+    "y": 1104,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "water_elemental",
+    "activity": "roam",
+    "facing": 2,
+    "frame": 2,
+    "x": 200,
+    "y": 1104,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "water_elemental",
+    "activity": "roam",
+    "facing": 3,
+    "frame": 0,
+    "x": 240,
+    "y": 1104,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "water_elemental",
+    "activity": "roam",
+    "facing": 3,
+    "frame": 2,
+    "x": 280,
+    "y": 1104,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "fire_elemental",
+    "activity": "roam",
+    "facing": 0,
+    "frame": 0,
+    "x": 0,
+    "y": 1152,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "fire_elemental",
+    "activity": "roam",
+    "facing": 0,
+    "frame": 2,
+    "x": 40,
+    "y": 1152,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "fire_elemental",
+    "activity": "roam",
+    "facing": 1,
+    "frame": 0,
+    "x": 80,
+    "y": 1152,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "fire_elemental",
+    "activity": "roam",
+    "facing": 1,
+    "frame": 2,
+    "x": 120,
+    "y": 1152,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "fire_elemental",
+    "activity": "roam",
+    "facing": 2,
+    "frame": 0,
+    "x": 160,
+    "y": 1152,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "fire_elemental",
+    "activity": "roam",
+    "facing": 2,
+    "frame": 2,
+    "x": 200,
+    "y": 1152,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "fire_elemental",
+    "activity": "roam",
+    "facing": 3,
+    "frame": 0,
+    "x": 240,
+    "y": 1152,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "fire_elemental",
+    "activity": "roam",
+    "facing": 3,
+    "frame": 2,
+    "x": 280,
+    "y": 1152,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "dragon",
+    "activity": "roam",
+    "facing": 0,
+    "frame": 0,
+    "x": 0,
+    "y": 1200,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "dragon",
+    "activity": "roam",
+    "facing": 0,
+    "frame": 2,
+    "x": 40,
+    "y": 1200,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "dragon",
+    "activity": "roam",
+    "facing": 1,
+    "frame": 0,
+    "x": 80,
+    "y": 1200,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "dragon",
+    "activity": "roam",
+    "facing": 1,
+    "frame": 2,
+    "x": 120,
+    "y": 1200,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "dragon",
+    "activity": "roam",
+    "facing": 2,
+    "frame": 0,
+    "x": 160,
+    "y": 1200,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "dragon",
+    "activity": "roam",
+    "facing": 2,
+    "frame": 2,
+    "x": 200,
+    "y": 1200,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "dragon",
+    "activity": "roam",
+    "facing": 3,
+    "frame": 0,
+    "x": 240,
+    "y": 1200,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "dragon",
+    "activity": "roam",
+    "facing": 3,
+    "frame": 2,
+    "x": 280,
+    "y": 1200,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "dragonfly",
+    "activity": "fly",
+    "facing": 0,
+    "frame": 0,
+    "x": 0,
+    "y": 1248,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "dragonfly",
+    "activity": "fly",
+    "facing": 0,
+    "frame": 2,
+    "x": 40,
+    "y": 1248,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "dragonfly",
+    "activity": "fly",
+    "facing": 1,
+    "frame": 0,
+    "x": 80,
+    "y": 1248,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "dragonfly",
+    "activity": "fly",
+    "facing": 1,
+    "frame": 2,
+    "x": 120,
+    "y": 1248,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "dragonfly",
+    "activity": "fly",
+    "facing": 2,
+    "frame": 0,
+    "x": 160,
+    "y": 1248,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "dragonfly",
+    "activity": "fly",
+    "facing": 2,
+    "frame": 2,
+    "x": 200,
+    "y": 1248,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "dragonfly",
+    "activity": "fly",
+    "facing": 3,
+    "frame": 0,
+    "x": 240,
+    "y": 1248,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "dragonfly",
+    "activity": "fly",
+    "facing": 3,
+    "frame": 2,
+    "x": 280,
+    "y": 1248,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "bee",
+    "activity": "fly",
+    "facing": 0,
+    "frame": 0,
+    "x": 0,
+    "y": 1296,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "bee",
+    "activity": "fly",
+    "facing": 0,
+    "frame": 2,
+    "x": 40,
+    "y": 1296,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "bee",
+    "activity": "fly",
+    "facing": 1,
+    "frame": 0,
+    "x": 80,
+    "y": 1296,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "bee",
+    "activity": "fly",
+    "facing": 1,
+    "frame": 2,
+    "x": 120,
+    "y": 1296,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "bee",
+    "activity": "fly",
+    "facing": 2,
+    "frame": 0,
+    "x": 160,
+    "y": 1296,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "bee",
+    "activity": "fly",
+    "facing": 2,
+    "frame": 2,
+    "x": 200,
+    "y": 1296,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "bee",
+    "activity": "fly",
+    "facing": 3,
+    "frame": 0,
+    "x": 240,
+    "y": 1296,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "bee",
+    "activity": "fly",
+    "facing": 3,
+    "frame": 2,
+    "x": 280,
+    "y": 1296,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "fish",
+    "activity": "swim",
+    "facing": 0,
+    "frame": 0,
+    "x": 0,
+    "y": 1344,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "fish",
+    "activity": "swim",
+    "facing": 0,
+    "frame": 2,
+    "x": 40,
+    "y": 1344,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "fish",
+    "activity": "swim",
+    "facing": 1,
+    "frame": 0,
+    "x": 80,
+    "y": 1344,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "fish",
+    "activity": "swim",
+    "facing": 1,
+    "frame": 2,
+    "x": 120,
+    "y": 1344,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "fish",
+    "activity": "swim",
+    "facing": 2,
+    "frame": 0,
+    "x": 160,
+    "y": 1344,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "fish",
+    "activity": "swim",
+    "facing": 2,
+    "frame": 2,
+    "x": 200,
+    "y": 1344,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "fish",
+    "activity": "swim",
+    "facing": 3,
+    "frame": 0,
+    "x": 240,
+    "y": 1344,
+    "width": 40,
+    "height": 48
+  },
+  {
+    "kind": "fish",
+    "activity": "swim",
+    "facing": 3,
+    "frame": 2,
+    "x": 280,
+    "y": 1344,
+    "width": 40,
+    "height": 48
+  }
+]

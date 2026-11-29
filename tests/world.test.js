@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
-const { World, BLOCKS, LIQUIDS, CAPACITY, SIZE } = require('../world.js');
+const { World, BLOCKS, LIQUIDS, CAPACITY, SIZE } = require('../laboratorio/world.js');
 
 const { grass, stone, brick, obsidian } = BLOCKS;
 const { water, lava } = LIQUIDS;

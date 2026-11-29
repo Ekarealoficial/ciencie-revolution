@@ -292,7 +292,8 @@ export function startProcess(station, recipeId, { manual = false, technology, wo
   if (missingTool) return failure(`Falta ${ITEMS[missingTool].label.toLowerCase()}.`);
   const skill = workerSkill(worker, recipe.skill.id);
   if (skill < recipe.skill.min) return failure('Falta experiencia para preparar este lote.');
-  if (!station.inventory.consume(recipe.inputs)) {
+  const ingredients = station.inventory.takeLots(recipe.inputs);
+  if (!ingredients) {
     const shortage = Object.fromEntries(Object.entries(recipe.inputs).map(([id, needed]) => [id, needed - station.inventory.count(id)]).filter(([, remaining]) => remaining > 0));
     return failure('Faltan materiales en la estación.', { shortage });
   }
@@ -300,7 +301,7 @@ export function startProcess(station, recipeId, { manual = false, technology, wo
   const values = Object.fromEntries(profile.controls.filter(control => control.type === 'range').map(control => [control.id, control.initial]));
   if (profile.heatControl) values.heat = 0;
   const process = {
-    recipeId, mode: manual ? 'manual' : 'auto', inputs: { ...recipe.inputs }, progress: 0,
+    recipeId, mode: manual ? 'manual' : 'auto', inputs: { ...recipe.inputs }, ingredients, progress: 0,
     quality: 92 + Math.min(8, skill * 0.8), phaseIndex: 0, phaseElapsed: 0,
     actionIndex: 0, timeSpent: 0, burning: false, values, skill,
   };
@@ -429,7 +430,8 @@ export function cancelProcess(station) {
     const quality = bound(Math.round(process.quality), 0, 100);
     return { ok: true, outputs: sumProducts(RECIPES[process.recipeId], quality), quality };
   }
-  if (process.progress <= 0 && station.inventory.addAll(process.inputs)) {
+  const untouched = process.progress <= 0 && process.phaseIndex === 0 && process.actionIndex === 0;
+  if (untouched && (process.ingredients ? station.inventory.addLots(process.ingredients) : station.inventory.addAll(process.inputs))) {
     return { ok: true, returned: { ...process.inputs } };
   }
   return { ok: true, lost: { ...process.inputs } };

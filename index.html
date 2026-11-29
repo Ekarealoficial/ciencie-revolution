@@ -3,104 +3,130 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f2efe4">
-  <title>Cuenca Vóxel</title>
-  <link rel="stylesheet" href="style.css">
-  <script defer src="world.js"></script>
-  <script defer src="art.js"></script>
-  <script defer src="renderer.js"></script>
-  <script defer src="game.js"></script>
+  <meta name="theme-color" content="#1c2520">
+  <title>Ciencie Revolution</title>
+  <link rel="icon" type="image/png" href="./assets/marca.png">
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./src/main.mjs"></script>
 </head>
 <body>
-  <header class="masthead">
-    <div class="brand">
-      <canvas id="logo" width="32" height="32" aria-hidden="true"></canvas>
-      <div>
-        <h1>Cuenca Vóxel</h1>
-        <div class="brand-caption">SANDBOX ISOMÉTRICO</div>
+  <main id="game-shell" class="game-shell">
+    <header class="masthead">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"><i></i></span>
+        <h1>Ciencie<span>Revolution</span></h1>
       </div>
-    </div>
-    <div class="top-actions">
-      <button class="top-button" id="help" type="button" aria-label="Ver controles"><span data-icon="help" aria-hidden="true"></span><span class="action-label">Controles</span></button>
-      <button class="top-button reset" id="reset" type="button" aria-label="Reiniciar mundo"><span data-icon="reset" aria-hidden="true"></span><span class="action-label">Reiniciar</span></button>
-    </div>
-  </header>
+      <div class="resources" id="resources" aria-label="Recursos y población">
+        <button class="resource" type="button" data-panel="inventory" title="Madera almacenada">
+          <i data-icon="wood" class="icon icon-color" aria-hidden="true"></i><span><small>Madera</small><strong id="resource-wood">—</strong></span>
+        </button>
+        <button class="resource" type="button" data-panel="inventory" title="Piedra almacenada">
+          <i data-icon="stone" class="icon icon-color" aria-hidden="true"></i><span><small>Piedra</small><strong id="resource-stone">—</strong></span>
+        </button>
+        <button class="resource" type="button" data-panel="inventory" title="Raciones y alimentos almacenados">
+          <i data-icon="food" class="icon icon-color" aria-hidden="true"></i><span><small>Alimento</small><strong id="resource-food">—</strong></span>
+        </button>
+        <button class="resource" type="button" data-panel="inventory" title="Agua almacenada">
+          <i data-icon="water" class="icon icon-color" aria-hidden="true"></i><span><small>Agua</small><strong id="resource-water">—</strong></span>
+        </button>
+        <button class="resource population" type="button" data-panel="labor" title="Habitantes y profesiones">
+          <i data-icon="people" class="icon icon-color" aria-hidden="true"></i><span><small>Población</small><strong id="resource-people">—</strong></span>
+        </button>
+      </div>
+      <div class="mast-actions">
+        <button type="button" class="header-control" data-panel="events" id="alert-button" aria-label="Registro y alertas" title="Registro y alertas">
+          <i data-icon="bell" class="icon" aria-hidden="true"></i><span id="alert-count" class="alert-count" hidden></span>
+        </button>
+        <button type="button" class="header-control" data-panel="settings" aria-label="Configuración" title="Configuración">
+          <i data-icon="gear" class="icon" aria-hidden="true"></i>
+        </button>
+        <button type="button" class="header-control save-button" data-panel="save" aria-label="Partidas" title="Guardar y cargar partidas">
+          <i data-icon="save" class="icon" aria-hidden="true"></i><span>Partidas</span>
+        </button>
+      </div>
+    </header>
 
-  <main class="layout">
-    <section class="world-panel" aria-label="Mundo isométrico">
-      <div class="viewport" id="viewport">
-        <canvas id="world" tabindex="0" aria-label="Mapa editable. Usa las flechas para elegir una casilla y Enter para aplicar la herramienta." aria-describedby="control-hint"></canvas>
-        <div class="map-title">
-          <span class="map-meta"><span class="status-dot" aria-hidden="true"></span><span id="sim-status">SIMULACIÓN ACTIVA</span></span>
-          <h2>Cuenca del sauce</h2>
-        </div>
-        <div class="map-controls" aria-label="Controles del mapa">
-          <button type="button" id="pause" aria-label="Pausar simulación" title="Pausar simulación (P)"><span data-icon="pause" aria-hidden="true"></span></button>
-          <div class="zoom-controls">
-            <button type="button" id="zoom-out" aria-label="Alejar"><span data-icon="minus" aria-hidden="true"></span></button>
-            <button type="button" id="zoom-reset" aria-label="Centrar mapa" title="Centrar mapa"><span data-icon="center" aria-hidden="true"></span></button>
-            <button type="button" id="zoom-in" aria-label="Acercar"><span data-icon="plus" aria-hidden="true"></span></button>
-          </div>
-        </div>
-        <div class="map-tip" id="map-tip">
-          <span data-icon="water" aria-hidden="true"></span>
-          <span>Rompe un ladrillo de la presa para soltar el agua.</span>
-          <button type="button" id="dismiss-tip" aria-label="Cerrar consejo"><span data-icon="close" aria-hidden="true"></span></button>
-        </div>
-        <span class="coords" id="coords">24 × 24</span>
+    <section class="map-stage" id="map-stage" aria-label="Terreno isométrico">
+      <canvas id="world" tabindex="0" aria-label="Mapa de la colonia" aria-describedby="key-hint"></canvas>
+      <div id="selection-box" class="selection-box" hidden></div>
+      <div class="map-caption">
+        <span class="mode-line"><span class="live-dot"></span><span id="mode-label">Supervivencia</span></span>
+        <h2 id="region-label">Valle del Alba</h2>
+        <span class="map-seed" id="seed-label"></span>
       </div>
-      <div class="world-footer" id="control-hint">
-        <span class="desktop-hint"><span data-icon="mouse" aria-hidden="true"></span> Clic aplica <span aria-hidden="true">·</span> Clic derecho borra <span aria-hidden="true">·</span> Arrastrar mueve</span>
-        <span class="touch-hint">Toca para aplicar · Arrastra para mover</span>
-        <span class="water-total"><span data-icon="water" aria-hidden="true"></span><span id="water-total"></span></span>
+      <div class="world-time" aria-label="Tiempo y velocidad">
+        <div class="clock-head">
+          <i data-icon="sun" id="day-icon" class="icon" aria-hidden="true"></i>
+          <div><strong id="time-day">Día 1</strong><small id="time-phase">Mañana</small></div>
+          <time id="time-hour">08:00</time>
+        </div>
+        <div class="solar-track" aria-hidden="true"><span id="solar-marker"></span></div>
+        <div class="speeds" role="group" aria-label="Velocidad de simulación">
+          <button class="speed" data-speed="0" type="button" title="Pausar (Espacio)" aria-label="Pausar"><i data-icon="pause" class="icon" aria-hidden="true"></i></button>
+          <button class="speed" data-speed="1" type="button" aria-pressed="true" title="Velocidad normal">×1</button>
+          <button class="speed" data-speed="2" type="button" aria-pressed="false" title="Velocidad doble">×2</button>
+          <button class="speed" data-speed="4" type="button" aria-pressed="false" title="Velocidad cuádruple">×4</button>
+        </div>
+      </div>
+      <div class="map-tools" aria-label="Cámara y capas">
+        <button type="button" data-action="center" aria-label="Centrar en la colonia" title="Centrar en la colonia"><i class="icon" data-icon="center" aria-hidden="true"></i></button>
+        <button type="button" data-action="zoom-in" aria-label="Acercar" title="Acercar"><i class="icon" data-icon="plus" aria-hidden="true"></i></button>
+        <button type="button" data-action="zoom-out" aria-label="Alejar" title="Alejar"><i class="icon" data-icon="minus" aria-hidden="true"></i></button>
+      </div>
+      <div class="map-footer">
+        <div id="context-help" class="context-help"><i data-icon="cursor" class="icon" aria-hidden="true"></i><span id="world-hint">Clic para seleccionar · Clic derecho para dar una orden</span></div>
+        <div class="layers" aria-label="Nivel visible">
+          <button type="button" data-action="layer-down" title="Bajar nivel ([)" aria-label="Bajar nivel"><i class="icon" data-icon="down" aria-hidden="true"></i></button>
+          <button type="button" class="layer-value" data-action="layer-reset" title="Volver a la superficie"><i class="icon" data-icon="layers" aria-hidden="true"></i><span id="level-label">Superficie</span></button>
+          <button type="button" data-action="layer-up" title="Subir nivel (])" aria-label="Subir nivel"><i class="icon" data-icon="up" aria-hidden="true"></i></button>
+        </div>
+      </div>
+      <div id="map-tooltip" class="map-tooltip" role="status" hidden></div>
+      <output class="toast" id="toast" role="status" hidden></output>
+      <aside class="drawer" id="drawer" aria-labelledby="drawer-title" hidden>
+        <header class="drawer-header">
+          <div><small id="drawer-label"></small><h2 id="drawer-title"></h2></div>
+          <button type="button" class="square-button" data-action="close" title="Cerrar panel (Esc)" aria-label="Cerrar panel"><i data-icon="close" class="icon" aria-hidden="true"></i></button>
+        </header>
+        <div class="drawer-content" id="drawer-content"></div>
+      </aside>
+    </section>
+
+    <section class="dock" aria-label="Puesto de mando">
+      <section class="minimap-panel">
+        <div class="dock-heading"><h2>Minimapa</h2><span id="map-coords">0, 0</span></div>
+        <div class="minimap-shell">
+          <canvas id="minimap" width="172" height="98" tabindex="0" aria-label="Minimapa. Toca para centrar la cámara o usa las flechas."></canvas>
+          <span class="map-north" aria-hidden="true"><i class="icon" data-icon="up"></i>N</span>
+        </div>
+      </section>
+      <section class="selection-panel">
+        <div class="dock-heading"><h2 id="selection-heading">Habitantes</h2><button type="button" class="text-button" data-action="select-all" title="Seleccionar a todos los habitantes en vida">Seleccionar todos</button></div>
+        <div id="selection-content" class="selection-content" aria-live="off"></div>
+      </section>
+      <div class="command-panel">
+        <div class="dock-heading"><h2>Órdenes de colonia</h2><button type="button" class="text-button" data-panel="help" title="Ver los controles (H)"><i class="icon" data-icon="help" aria-hidden="true"></i><span>Controles</span></button></div>
+        <div class="command-grid" aria-label="Herramientas principales">
+          <button type="button" class="command-tile command-select" data-tool="select" aria-pressed="true" title="Selección (V)"><i class="icon" data-icon="cursor" aria-hidden="true"></i><span>Selección</span><kbd>V</kbd></button>
+          <button type="button" class="command-tile command-extract" data-panel="extract" title="Extracción (E)"><i class="icon" data-icon="pick" aria-hidden="true"></i><span>Extracción</span><kbd>E</kbd></button>
+          <button type="button" class="command-tile command-build" data-panel="build" title="Construcción (B)"><i class="icon" data-icon="cube" aria-hidden="true"></i><span>Construcción</span><kbd>B</kbd></button>
+          <button type="button" class="command-tile command-craft" data-panel="craft" title="Fabricación (F)"><i class="icon" data-icon="gear" aria-hidden="true"></i><span>Fabricación</span><kbd>F</kbd></button>
+        </div>
+        <nav class="quick-nav" aria-label="Gestión de colonia">
+          <button type="button" data-panel="inventory" title="Existencias (I)"><i data-icon="box" class="icon" aria-hidden="true"></i><span>Inventario</span></button>
+          <button type="button" data-panel="orders" title="Trabajos y órdenes (O)"><i data-icon="list" class="icon" aria-hidden="true"></i><span>Trabajos</span></button>
+          <button type="button" data-panel="research" title="Investigación (T)"><i data-icon="flask" class="icon" aria-hidden="true"></i><span>Tecnología</span></button>
+          <button type="button" data-panel="creative" id="creative-button" hidden><i data-icon="spark" class="icon" aria-hidden="true"></i><span>Creativo</span></button>
+        </nav>
       </div>
     </section>
 
-    <aside class="sidebar" aria-label="Herramientas e inventario">
-      <section class="side-section tools-section">
-        <h2><span data-icon="tools" aria-hidden="true"></span> Herramientas</h2>
-        <div class="tools" aria-label="Modo de edición">
-          <button type="button" id="build" aria-pressed="true"><span data-icon="cube" aria-hidden="true"></span> Colocar</button>
-          <button type="button" id="erase" aria-pressed="false"><span data-icon="erase" aria-hidden="true"></span> Borrar</button>
-        </div>
-      </section>
-      <section class="side-section">
-        <div class="section-heading"><h2><span data-icon="inventory" aria-hidden="true"></span> Inventario</h2><span class="section-note">8 MATERIALES</span></div>
-        <div class="inventory" id="inventory" aria-label="Material para colocar"></div>
-        <div class="liquid-setting" id="liquid-setting">
-          <button type="button" id="source" aria-pressed="false" title="Alternar fuente (F)"><span class="switch"></span><span>Fuente continua</span></button>
-          <span class="source-tooltip">Para agua y lava</span>
-        </div>
-      </section>
-      <section class="side-section creature-section">
-        <h2><span data-icon="creature" aria-hidden="true"></span> Criaturas</h2>
-        <div class="creatures" id="creatures" aria-label="Criatura para añadir"></div>
-        <p class="creature-hint">Elige una criatura y toca el terreno para añadirla. Usa Borrar sobre ella para quitarla.</p>
-      </section>
-    </aside>
-    <p class="sr-only" id="announce" role="status"></p>
+    <footer class="statusbar" id="key-hint">
+      <span class="keyboard-hint"><kbd>WASD</kbd> Cámara <span class="dot">·</span> <kbd>Espacio</kbd> Pausa <span class="dot">·</span> <kbd>Shift</kbd> Añadir orden</span>
+      <span class="touch-hint">Toca para seleccionar · Arrastra para mover el mapa</span>
+      <span class="connection-status"><span class="live-dot"></span><span id="status-message">Simulación activa</span></span>
+    </footer>
   </main>
-
-  <dialog id="controls-dialog" aria-labelledby="controls-title">
-    <h2 id="controls-title">Controles</h2>
-    <dl>
-      <dt>Clic o toque</dt><dd>Aplica la herramienta sobre una cara del bloque o una criatura.</dd>
-      <dt>Clic derecho</dt><dd>Borra el bloque, líquido o criatura señalado.</dd>
-      <dt>Arrastrar · rueda</dt><dd>Mueve el mapa o cambia el zoom.</dd>
-      <dt>Flechas · Enter</dt><dd>Mueven el cursor por el suelo y aplican la herramienta.</dd>
-      <dt>1–8 · Q / W / E</dt><dd>Seleccionan un material o una criatura.</dd>
-      <dt>B · F · P</dt><dd>Alternan Borrar, Fuente continua y Pausa.</dd>
-    </dl>
-    <form method="dialog"><button class="dialog-button">Cerrar</button></form>
-  </dialog>
-
-  <dialog id="reset-dialog" aria-labelledby="reset-title">
-    <h2 id="reset-title">Reiniciar mundo</h2>
-    <p>Se restaurarán la presa, el terreno y las tres criaturas iniciales.</p>
-    <form method="dialog" class="dialog-actions">
-      <button class="top-button" value="cancel" autofocus>Cancelar</button>
-      <button class="dialog-button" value="reset">Reiniciar</button>
-    </form>
-  </dialog>
+  <input type="file" id="import-file" accept=".json,application/json" hidden>
 </body>
 </html>

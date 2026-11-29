@@ -251,11 +251,24 @@ export class Inventory {
     return { id, ...data };
   }
 
-  consume(requirements) {
-    if (!this.has(requirements)) return false;
-    for (const [id, amount] of bundle(requirements)) this.take(id, amount);
+  takeLots(requirements) {
+    if (!this.has(requirements)) return null;
+    return bundle(requirements).flatMap(([id, amount]) =>
+      this.#remove(id, amount).map(lot => ({ id, ...lot })));
+  }
+
+  addLots(lots) {
+    const totals = new Map();
+    for (const lot of lots) {
+      if (!getItem(lot?.id) || quantity(lot.amount) !== lot.amount || lot.amount < 1) return false;
+      totals.set(lot.id, (totals.get(lot.id) ?? 0) + lot.amount);
+    }
+    if (!this.canFit(Object.fromEntries(totals))) return false;
+    for (const lot of lots) this.add(lot.id, lot.amount, lot);
     return true;
   }
+
+  consume(requirements) { return this.takeLots(requirements) !== null; }
 
   transferTo(other, id, amount = 1) {
     if (!(other instanceof Inventory) || other === this) return 0;
@@ -336,13 +349,14 @@ export class Ledger {
   }
 
   reserved(id, storeId = null) {
+    if (storeId === null) return this.stores.reduce((n, store) => n + this.reserved(id, store.id), 0);
     let total = 0;
     for (const tickets of this.#reservations.values()) {
       for (const ticket of tickets) {
-        if (ticket.item === id && (storeId === null || ticket.storeId === storeId)) total += ticket.amount;
+        if (ticket.item === id && ticket.storeId === storeId) total += ticket.amount;
       }
     }
-    const actual = storeId === null ? this.count(id) : (this.stores.find(store => store.id === storeId)?.inventory.count(id) ?? 0);
+    const actual = this.stores.find(store => store.id === storeId)?.inventory.count(id) ?? 0;
     return Math.min(total, actual);
   }
 
@@ -363,16 +377,12 @@ export class Ledger {
 
   summary() {
     const totals = new Map();
-    const held = new Map();
     for (const store of this.stores) {
       for (const [id, amount] of store.inventory.entries()) totals.set(id, (totals.get(id) ?? 0) + amount);
     }
-    for (const tickets of this.#reservations.values()) {
-      for (const ticket of tickets) held.set(ticket.item, (held.get(ticket.item) ?? 0) + ticket.amount);
-    }
     return [...totals].map(([id, total]) => {
       const { label, category } = ITEMS[id];
-      const reserved = Math.min(total, held.get(id) ?? 0);
+      const reserved = this.reserved(id);
       return { id, label, category, total, available: total - reserved, reserved };
     }).sort((a, b) => a.category.localeCompare(b.category, 'es') || a.label.localeCompare(b.label, 'es'));
   }
@@ -411,10 +421,18 @@ export class Ledger {
     const store = this.stores.find(entry => entry.id === storeId);
     const tickets = this.#reservations.get(owner);
     if (!store || !tickets) return 0;
+    const earlier = new Map();
+    for (const [other, claims] of this.#reservations) {
+      if (other === owner) break;
+      for (const claim of claims) {
+        if (claim.storeId === storeId) earlier.set(claim.item, (earlier.get(claim.item) ?? 0) + claim.amount);
+      }
+    }
     let total = 0;
     for (const ticket of tickets) {
       if (ticket.storeId !== storeId) continue;
-      const moved = store.inventory.transferTo(inventory, ticket.item, ticket.amount);
+      const available = Math.max(0, store.inventory.count(ticket.item) - (earlier.get(ticket.item) ?? 0));
+      const moved = store.inventory.transferTo(inventory, ticket.item, Math.min(ticket.amount, available));
       ticket.amount -= moved;
       total += moved;
     }
