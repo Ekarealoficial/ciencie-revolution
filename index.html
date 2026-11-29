@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f2efe4">
+  <title>Cuenca Vóxel</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="world.js"></script>
+  <script defer src="art.js"></script>
+  <script defer src="renderer.js"></script>
+  <script defer src="game.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="brand">
+      <canvas id="logo" width="32" height="32" aria-hidden="true"></canvas>
+      <div>
+        <h1>Cuenca Vóxel</h1>
+        <div class="brand-caption">SANDBOX ISOMÉTRICO</div>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button class="top-button" id="help" type="button" aria-label="Ver controles"><span data-icon="help" aria-hidden="true"></span><span class="action-label">Controles</span></button>
+      <button class="top-button reset" id="reset" type="button" aria-label="Reiniciar mundo"><span data-icon="reset" aria-hidden="true"></span><span class="action-label">Reiniciar</span></button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="world-panel" aria-label="Mundo isométrico">
+      <div class="viewport" id="viewport">
+        <canvas id="world" tabindex="0" aria-label="Mapa editable. Usa las flechas para elegir una casilla y Enter para aplicar la herramienta." aria-describedby="control-hint"></canvas>
+        <div class="map-title">
+          <span class="map-meta"><span class="status-dot" aria-hidden="true"></span><span id="sim-status">SIMULACIÓN ACTIVA</span></span>
+          <h2>Cuenca del sauce</h2>
+        </div>
+        <div class="map-controls" aria-label="Controles del mapa">
+          <button type="button" id="pause" aria-label="Pausar simulación" title="Pausar simulación (P)"><span data-icon="pause" aria-hidden="true"></span></button>
+          <div class="zoom-controls">
+            <button type="button" id="zoom-out" aria-label="Alejar"><span data-icon="minus" aria-hidden="true"></span></button>
+            <button type="button" id="zoom-reset" aria-label="Centrar mapa" title="Centrar mapa"><span data-icon="center" aria-hidden="true"></span></button>
+            <button type="button" id="zoom-in" aria-label="Acercar"><span data-icon="plus" aria-hidden="true"></span></button>
+          </div>
+        </div>
+        <div class="map-tip" id="map-tip">
+          <span data-icon="water" aria-hidden="true"></span>
+          <span>Rompe un ladrillo de la presa para soltar el agua.</span>
+          <button type="button" id="dismiss-tip" aria-label="Cerrar consejo"><span data-icon="close" aria-hidden="true"></span></button>
+        </div>
+        <span class="coords" id="coords">24 × 24</span>
+      </div>
+      <div class="world-footer" id="control-hint">
+        <span class="desktop-hint"><span data-icon="mouse" aria-hidden="true"></span> Clic aplica <span aria-hidden="true">·</span> Clic derecho borra <span aria-hidden="true">·</span> Arrastrar mueve</span>
+        <span class="touch-hint">Toca para aplicar · Arrastra para mover</span>
+        <span class="water-total"><span data-icon="water" aria-hidden="true"></span><span id="water-total"></span></span>
+      </div>
+    </section>
+
+    <aside class="sidebar" aria-label="Herramientas e inventario">
+      <section class="side-section tools-section">
+        <h2><span data-icon="tools" aria-hidden="true"></span> Herramientas</h2>
+        <div class="tools" aria-label="Modo de edición">
+          <button type="button" id="build" aria-pressed="true"><span data-icon="cube" aria-hidden="true"></span> Colocar</button>
+          <button type="button" id="erase" aria-pressed="false"><span data-icon="erase" aria-hidden="true"></span> Borrar</button>
+        </div>
+      </section>
+      <section class="side-section">
+        <div class="section-heading"><h2><span data-icon="inventory" aria-hidden="true"></span> Inventario</h2><span class="section-note">8 MATERIALES</span></div>
+        <div class="inventory" id="inventory" aria-label="Material para colocar"></div>
+        <div class="liquid-setting" id="liquid-setting">
+          <button type="button" id="source" aria-pressed="false" title="Alternar fuente (F)"><span class="switch"></span><span>Fuente continua</span></button>
+          <span class="source-tooltip">Para agua y lava</span>
+        </div>
+      </section>
+      <section class="side-section creature-section">
+        <h2><span data-icon="creature" aria-hidden="true"></span> Criaturas</h2>
+        <div class="creatures" id="creatures" aria-label="Criatura para añadir"></div>
+        <p class="creature-hint">Elige una criatura y toca el terreno para añadirla. Usa Borrar sobre ella para quitarla.</p>
+      </section>
+    </aside>
+    <p class="sr-only" id="announce" role="status"></p>
+  </main>
+
+  <dialog id="controls-dialog" aria-labelledby="controls-title">
+    <h2 id="controls-title">Controles</h2>
+    <dl>
+      <dt>Clic o toque</dt><dd>Aplica la herramienta sobre una cara del bloque o una criatura.</dd>
+      <dt>Clic derecho</dt><dd>Borra el bloque, líquido o criatura señalado.</dd>
+      <dt>Arrastrar · rueda</dt><dd>Mueve el mapa o cambia el zoom.</dd>
+      <dt>Flechas · Enter</dt><dd>Mueven el cursor por el suelo y aplican la herramienta.</dd>
+      <dt>1–8 · Q / W / E</dt><dd>Seleccionan un material o una criatura.</dd>
+      <dt>B · F · P</dt><dd>Alternan Borrar, Fuente continua y Pausa.</dd>
+    </dl>
+    <form method="dialog"><button class="dialog-button">Cerrar</button></form>
+  </dialog>
+
+  <dialog id="reset-dialog" aria-labelledby="reset-title">
+    <h2 id="reset-title">Reiniciar mundo</h2>
+    <p>Se restaurarán la presa, el terreno y las tres criaturas iniciales.</p>
+    <form method="dialog" class="dialog-actions">
+      <button class="top-button" value="cancel" autofocus>Cancelar</button>
+      <button class="dialog-button" value="reset">Reiniciar</button>
+    </form>
+  </dialog>
+</body>
+</html>
