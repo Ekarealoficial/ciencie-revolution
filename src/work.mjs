@@ -482,6 +482,8 @@ export class Workers {
           actor.work.stage = 'collect';
           return;
         }
+        if (job.type === 'unload') game.tutorials.record('cargo-delivered');
+        if (job.type === 'water') game.tutorials.record('water-delivered');
         return this.complete(actor, job);
       }
       return;

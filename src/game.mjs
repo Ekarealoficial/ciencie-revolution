@@ -23,6 +23,7 @@ import { Husbandry, HUSBANDRY } from './husbandry.mjs';
 import { foundPackAnimals, isOwnedPack, stepPackAnimal } from './livestock.mjs';
 import { CROPS, cropStatus, cropYield, growCrop } from './crops.mjs';
 import { RoomSurvey, shelterPlan } from './rooms.mjs';
+import { Tutorials } from './tutorials.mjs';
 
 const live = job => job && !['done', 'canceled'].includes(job.state);
 const cropJobs = new Set(['sow', 'irrigate', 'harvest']);
@@ -42,6 +43,7 @@ export class Colony {
   constructor({ seed = STARTING_SEED, mode = 'survival', fauna = true, saved = null } = {}) {
     this.seed = String(saved?.seed ?? seed).trim().slice(0, 100) || STARTING_SEED;
     this.mode = (saved?.mode ?? mode) === 'creative' ? 'creative' : 'survival';
+    this.tutorials = new Tutorials(this.mode, saved?.tutorials);
     this.fauna = fauna;
     this.audio = createCreatureAudio();
     this.name = this.mode === 'creative' ? 'Laboratorio de Ramaje' : 'Valle de Ramaje';
@@ -136,6 +138,7 @@ export class Colony {
   }
 
   achievement(id) {
+    this.tutorials.record(id + '-done');
     if (this.completed.has(id)) return;
     this.completed.add(id);
     const step = JOURNEY.find(objective => objective.id === id);
@@ -596,41 +599,45 @@ export class Colony {
     if (!moving) selection = selection.filter(unit => unit.kind === 'settler');
     if (!selection.length) return 0;
     const assigned = selection.map(unit => unit.id);
+    const accepted = tutorial => {
+      this.tutorials.record(tutorial);
+      return selection.length;
+    };
     if (!append) this.cancelOrders(assigned);
     if (kind === 'tame' || kind === 'animal-product') {
       const job = kind === 'tame' ? this.tame(animal?.id, { assigned }) : this.animalProduct(animal?.id, assigned);
       if (!job) return 0;
       for (const unit of selection) unit.orders.push({ jobId: job.id });
-      return selection.length;
+      return accepted(kind === 'tame' ? 'husbandry' : 'animal-products');
     }
     if (kind === 'hunt' && animal?.domesticated) return 0;
     if (['mine', 'gather', 'water', 'dig'].includes(kind)) {
       const job = this.designate(kind, target, { assigned, priority: 4 });
       if (!job) return 0;
       for (const unit of selection) unit.orders.push({ jobId: job.id });
-      return selection.length;
+      return accepted(kind === 'water' ? 'water' : 'gather');
     }
     if (kind === 'haul') {
       const drop = this.drops.find(entry => entry.id === target.id);
       if (!drop) return 0;
       const job = this.addUnique('haul', cell, { dropId: drop.id, assigned, priority: 4, label: 'Recoger ' + ITEMS[drop.item].label });
       if (job) for (const unit of selection) unit.orders.push({ jobId: job.id });
-      return job ? selection.length : 0;
+      return job ? accepted('pickup') : 0;
     }
     if (['hunt', 'observe', 'tend', 'fish', 'defend'].includes(kind) && animal?.kind !== 'settler' && animal) {
       for (const unit of selection) unit.orders.push({ type: kind, target: cell, targetId: animal.id });
-      return selection.length;
+      return accepted(kind === 'defend' ? 'guard' : 'wildlife');
     }
     if (kind === 'defend') {
       for (const unit of selection) {
         unit.profession = 'guard';
         unit.orders.push({ type: 'move', target: this.moveDestination(target) });
       }
-      return selection.length;
+      return accepted('guard');
     }
     if (['eat', 'drink', 'rest'].includes(kind)) {
       for (const unit of selection) unit.orders.push({ type: kind });
-      return selection.length;
+      return accepted('needs');
     }
     const destination = this.moveDestination(target);
     const offsets = [[0, 0], [1, 0], [0, 1], [-1, 0], [0, -1], [1, 1], [-1, -1]];
@@ -640,7 +647,7 @@ export class Colony {
       unit.orders.push({ type: kind === 'patrol' ? 'patrol' : 'move', origin: { ...unit.cell },
         target: this.navigator.passable(spaced) ? spaced : destination });
     });
-    return selection.length;
+    return accepted(kind === 'patrol' ? 'guard' : 'explore');
   }
 
   moveDestination(target) {
@@ -825,6 +832,7 @@ export class Colony {
       }
       job.data.delivered = {};
       const trust = result.trust + '/' + result.required;
+      if (result.becameDomestic) this.tutorials.record('domestic');
       this.note(result.becameDomestic ? animal.name + ' ya forma parte de la colonia.'
         : 'Alimento entregado a ' + animal.name + ' · confianza ' + trust + '.', 'success');
     }
@@ -1187,6 +1195,7 @@ export class Colony {
       version: 1, seed: this.seed, mode: this.mode, speed: this.speed, nextId: this.nextId,
       elapsed: this.elapsed, hours: this.hours, world: this.world.snapshot(), liquids: this.liquids.snapshot(),
       ecology: this.ecology.snapshot(), husbandry: this.husbandry.snapshot(), network: this.network.snapshot(),
+      tutorials: this.tutorials.snapshot(),
       units: this.units.map(snapshotActor),
       stores: this.stores.map(store => ({ ...store, inventory: store.inventory.snapshot() })),
       reservations: Array.isArray(ledger) ? ledger : ledger.reservations,

@@ -26,6 +26,12 @@ El campamento comienza con un almacén, una fogata, un banco de trabajo y una me
 
 En una pantalla táctil, toca una unidad y luego su destino. También puedes mover el mapa arrastrando y acercarlo con los botones. **Partidas** permite guardar, cargar, exportar e importar. Desde el mismo menú puedes iniciar una partida creativa con edición directa y sus propios guardados.
 
+## Tutoriales en partida
+
+Los colonos te presentan una guía breve la primera vez que usas una mecánica. Cada guía explica qué pasó y propone un siguiente paso. Por ejemplo, la práctica de construcción se completa cuando los trabajadores convierten un plano en un bloque real. El modo creativo tiene su propio cuaderno para experimentar con terreno, líquidos y criaturas.
+
+Abre **Tutoriales** para releer las guías descubiertas o desactivar los avisos automáticos. El diario y las prácticas se guardan con la partida.
+
 ## Habitantes y animales
 
 - Los humanos, elfos y orcos tienen pelo y rasgos heredables. Abre la **Ficha** de un habitante para ponerle ropa, armadura o una herramienta que lleve en su mochila. Puedes pedir que le entreguen equipo desde un almacén.

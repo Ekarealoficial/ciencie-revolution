@@ -83,6 +83,21 @@
       </div>
       <div id="map-tooltip" class="map-tooltip" role="status" hidden></div>
       <output class="toast" id="toast" role="status" hidden></output>
+      <aside class="tutorial-card" id="tutorial" aria-labelledby="tutorial-title" hidden>
+        <header class="tutorial-head">
+          <span id="tutorial-portrait" class="tutorial-portrait" aria-hidden="true"></span>
+          <div><p id="tutorial-guide"></p><h3 id="tutorial-title"></h3></div>
+          <button type="button" class="square-button" data-action="tutorial-dismiss" aria-label="Cerrar tutorial" title="Cerrar tutorial">
+            <i class="icon" data-icon="close" aria-hidden="true"></i>
+          </button>
+        </header>
+        <div class="tutorial-copy" aria-live="polite" aria-atomic="true">
+          <p id="tutorial-text"></p>
+          <p id="tutorial-step" class="tutorial-step"></p>
+          <p id="tutorial-status" class="tutorial-status" hidden>Práctica completada</p>
+        </div>
+        <button type="button" class="game-button tutorial-open" id="tutorial-open" data-action="tutorial-open" hidden></button>
+      </aside>
       <aside class="drawer" id="drawer" aria-labelledby="drawer-title" hidden>
         <header class="drawer-header">
           <div><small id="drawer-label"></small><h2 id="drawer-title"></h2></div>
@@ -117,6 +132,7 @@
           <button type="button" data-panel="orders" title="Trabajos y órdenes (O)"><i data-icon="list" class="icon" aria-hidden="true"></i><span>Trabajos</span></button>
           <button type="button" data-panel="research" title="Investigación (T)"><i data-icon="flask" class="icon" aria-hidden="true"></i><span>Tecnología</span></button>
           <button type="button" data-panel="husbandry" title="Fauna de la colonia"><i data-icon="leaf" class="icon" aria-hidden="true"></i><span>Ganado</span></button>
+          <button type="button" data-panel="tutorials" id="tutorial-menu" title="Consultar las guías de la partida"><i data-icon="book" class="icon" aria-hidden="true"></i><span>Tutoriales</span></button>
           <button type="button" data-panel="creative" id="creative-button" hidden><i data-icon="spark" class="icon" aria-hidden="true"></i><span>Creativo</span></button>
         </nav>
       </div>

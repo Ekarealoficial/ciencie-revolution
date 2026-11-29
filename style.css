@@ -124,6 +124,29 @@ kbd { color: #c0cbb6; font: 600 10px/1 var(--mono); }
 .toast { display: block; position: absolute; z-index: 6; bottom: 52px; left: 14px; max-width: min(500px, 85%); padding: 8px 10px; color: #f5eed7; background: #202c22f5; border: 1px solid #a8ad78; box-shadow: 0 2px #151e16bb; font-size: 12px; pointer-events: none; }
 .toast.bad { border-color: #d49376; color: #ffcfb6; }
 
+.tutorial-card {
+  padding: 10px;
+  color: var(--ink);
+  background: linear-gradient(135deg, #333c2b, var(--panel-dark));
+  border: 1px solid #998555;
+  border-left: 3px solid var(--gold);
+  box-shadow: 0 3px 12px #101711ad, inset 0 1px #575542;
+}
+.map-stage > .tutorial-card { position: absolute; z-index: 3; left: 13px; bottom: 88px; width: min(304px, calc(100% - 26px)); }
+.drawer > .tutorial-card { flex: 0 0 auto; margin: 6px 8px 0; max-height: 48%; overflow: auto; }
+.tutorial-head { display: grid; grid-template-columns: 30px minmax(0, 1fr) 32px; gap: 8px; align-items: start; }
+.tutorial-head h3 { font-size: 15px; line-height: 1.18; }
+.tutorial-head p { margin-bottom: 2px; color: var(--gold-light); font: 650 10px/1.25 var(--mono); }
+.tutorial-head .square-button { min-height: 30px; min-width: 30px; padding: 0; justify-self: end; --icon-size: 11px; }
+.tutorial-portrait { width: 30px; height: 34px; display: grid; place-items: center; color: var(--gold); background: #202b20; border: 1px solid #675d41; }
+.tutorial-portrait .portrait { width: 28px; height: 32px; object-fit: contain; border: 0; background: transparent; }
+.tutorial-copy { margin-top: 6px; color: #dce4cc; font-size: 12px; line-height: 1.36; }
+.tutorial-step { margin-top: 5px; padding-left: 8px; border-left: 1px solid #a99156; color: var(--gold-light); }
+.tutorial-status { margin-top: 5px; color: var(--green); font-weight: 650; }
+.tutorial-open { margin-top: 7px; min-height: 28px; padding-block: 4px; }
+.tutorial-highlight { outline: 2px solid var(--gold); outline-offset: 1px; }
+.tutorial-entry strong { display: block; }
+
 .dock {
   min-width: 0;
   display: grid;
@@ -367,6 +390,10 @@ input[type=checkbox] { accent-color: var(--gold); }
   .layer-value .icon { display: none; }
   .drawer { top: 85px; bottom: 5px; left: 5px; right: 5px; width: auto; }
   .drawer-content { padding: 7px 8px; }
+  .map-stage > .tutorial-card { top: 98px; bottom: auto; left: 8px; width: min(278px, calc(100% - 16px)); max-height: clamp(56px, calc(53% - 98px), 195px); overflow: auto; }
+  .tutorial-card { padding: 7px 8px; }
+  .tutorial-copy { font-size: 11px; }
+  .tutorial-open { min-height: 31px; }
   .dock { grid-template-columns: minmax(92px, .47fr) minmax(162px, 1fr); border-inline: 0; }
   .dock > * { padding: 4px 6px 5px; }
   .dock-heading { min-height: 16px; margin-bottom: 2px; }

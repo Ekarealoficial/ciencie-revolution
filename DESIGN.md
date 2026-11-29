@@ -24,6 +24,7 @@ La campaña y el modo creativo tienen partidas separadas. El segundo permite edi
 | Simulación de colonia | Reloj, estaciones agrícolas, órdenes, ejecución de trabajos, consumo y eventos |
 | Construcción e interiores | Planos con costes por bloque, plantilla con apoyos, inspección de suelo, paredes, techos y accesos |
 | Presentación | Render isométrico, sprites originales, cámara y controles RTS |
+| Tutoriales | Guías de descubrimiento, prácticas registradas por acciones y diario de partida |
 | Persistencia | Partidas versionadas en IndexedDB y archivos JSON exportables |
 
 Los datos de simulación son independientes del renderizado. El mundo se reconstruye desde su semilla y guarda las modificaciones, los líquidos alterados y el terreno explorado. La cámara solicita los chunks de su entorno. Los habitantes y el trabajo activo mantienen sus regiones accesibles mientras el jugador mira otra parte del mapa.
@@ -31,6 +32,8 @@ Los datos de simulación son independientes del renderizado. El mundo se reconst
 El año agrícola tiene cuatro estaciones de cinco días. Cada cultivo combina tasas de crecimiento con límites de temperatura y temporada. Los trabajadores reservan y entregan semillas y agua con el sistema de órdenes habitual. Las parcelas y los trabajos activos conservan su estado en la partida.
 
 La plantilla de refugio coloca 24 planos y retrasa cada trabajo que aún necesita un bloque de apoyo. La inspección de interiores sigue el espacio bajo techo desde una casilla transitable y detecta huecos en suelo, paredes y cubierta. El resultado se reutiliza hasta que cambia el terreno. Los habitantes se recuperan más rápido si descansan dentro.
+
+Cada mecánica que se enseña tiene una entrada en `src/tutorials.mjs`. Las órdenes aceptadas y las acciones de la interfaz registran descubrimientos, y los hitos de la simulación registran las prácticas que necesitan un resultado. La tarjeta puede llevar al panel correspondiente y señalar un control. El guardado conserva los descubrimientos, las prácticas y si el jugador prefiere ver avisos automáticos.
 
 ## Arte y ficción
 

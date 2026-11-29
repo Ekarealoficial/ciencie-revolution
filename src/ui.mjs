@@ -7,8 +7,10 @@ import { ITEMS } from './inventory.mjs';
 import { CROPS, seasonAt } from './crops.mjs';
 import { BUILDINGS, RECIPES, STATIONS, TECH, stationStatus } from './production.mjs';
 import { shelterPlan } from './rooms.mjs';
+import { LESSONS } from './tutorials.mjs';
 
 const PIXELS = {
+  book: ['00000000','01100110','10011001','10111101','10011001','10100101','11111111','00011000'],
   cursor: ['10000000','11000000','11100000','11110000','11111000','11100000','10110000','00011000'],
   pick: ['01100000','11111000','10001100','00000110','00011111','00110001','01100000','11000000'],
   cube: ['00011000','01111110','11111111','11011011','11011011','11011011','01100110','00011000'],
@@ -73,6 +75,7 @@ const PANELS = {
   save: ['Colonia', 'Partidas'],
   creative: ['Escenario independiente', 'Modo creativo'],
   help: ['Teclado, ratón y táctil', 'Controles'],
+  tutorials: ['Guías del campamento', 'Diario de tutoriales'],
 };
 
 const TOOL_INFO = {
@@ -162,6 +165,7 @@ const STATION_PROPS = {
 };
 const POINTER_ORDERS = new Set(['move','gather','water','hunt','defend','patrol','fish']);
 const AREA_TOOLS = new Set(['mine','build','farm','stockpile','pen','cancel']);
+const DESIGNATION_LESSONS = { mine: 'gather', build: 'build', farm: 'crops', stockpile: 'stockpile', pen: 'pen' };
 const SHELTER_COST = {};
 for (const { building } of shelterPlan({ x: 0, y: 0, z: 1 })) {
   for (const [item, amount] of Object.entries(BUILDINGS[building].cost)) SHELTER_COST[item] = (SHELTER_COST[item] ?? 0) + amount;
@@ -272,11 +276,13 @@ export class UI {
     this.onSave = onSave;
     this.nodes = {};
     for (const id of [
-      'game-shell','world','selection-box','mode-label','region-label','seed-label','day-icon',
+      'game-shell','world','map-stage','selection-box','mode-label','region-label','seed-label','day-icon',
       'time-day','time-phase','time-hour','time-season','solar-marker','context-help','world-hint','level-label',
       'map-tooltip','toast','drawer','drawer-label','drawer-title','drawer-content','minimap',
       'map-coords','selection-heading','selection-content','creative-button','status-message','alert-count',
       'resource-wood','resource-stone','resource-food','resource-water','resource-people','import-file',
+      'tutorial','tutorial-portrait','tutorial-guide','tutorial-title','tutorial-text','tutorial-step','tutorial-status',
+      'tutorial-open','tutorial-menu',
     ]) this.nodes[id] = document.getElementById(id);
     this.canvas = this.nodes.world;
     this.keys = new Set();
@@ -294,6 +300,8 @@ export class UI {
     this.saveBusy = false;
     this.lastSpeed = 1;
     this.elapsed = 0;
+    this.compactGuide = matchMedia('(max-width: 685px)');
+    this.compactGuide.addEventListener('change', () => this.renderTutorial());
     registerIcons();
     this.bindInput();
     this.setGame(game);
@@ -467,6 +475,7 @@ export class UI {
     for (const control of document.querySelectorAll('[data-speed]')) control.setAttribute('aria-pressed', Number(control.dataset.speed) === this.game.speed);
     for (const id of this.selected) if (!this.aliveUnits.some(actor => actor.id === id)) this.selected.delete(id);
     this.renderSelection();
+    this.renderTutorial();
   }
 
   renderSelection() {
@@ -562,10 +571,62 @@ export class UI {
     this.toastUntil = this.elapsed + 4;
   }
 
-  useResult(result, positive, negative = 'La orden no se puede realizar en este momento.') {
+  useResult(result, positive, negative = 'La orden no se puede realizar en este momento.', tutorial) {
     const state = normalizeResult(result);
     this.notify(state.message ?? (state.ok ? positive : negative),!state.ok);
+    if (state.ok && tutorial) this.recordTutorial(tutorial);
     return state.ok;
+  }
+
+  recordTutorial(id) {
+    if (this.game.tutorials.record(id)) this.renderTutorial();
+  }
+
+  renderTutorial() {
+    const { tutorials } = this.game;
+    const lesson = this.panel === 'tutorials' ? null : tutorials.current;
+    const card = this.nodes.tutorial;
+    const inDrawer = this.panel && this.compactGuide.matches;
+    const host = inDrawer ? this.nodes.drawer : this.nodes['map-stage'];
+    if (card.parentElement !== host) host.insertBefore(card,this.nodes[inDrawer ? 'drawer-content' : 'drawer']);
+    card.hidden = !lesson;
+    let highlight = null;
+    if (lesson) {
+      card.dataset.lesson = tutorials.active;
+      const guide = this.game.mode === 'creative' ? 'Cuaderno del taller' : lesson.guide;
+      const mentor = this.game.units.find(actor => actor.name === guide);
+      this.setHTML(this.nodes['tutorial-portrait'],mentor ? this.portraitMarkup(mentor) : icon('book'));
+      this.setText('tutorial-guide',guide);
+      this.setText('tutorial-title',lesson.title);
+      this.setText('tutorial-text',lesson.text);
+      this.setText('tutorial-step',lesson.step);
+      const practiced = tutorials.practiced(lesson);
+      this.nodes['tutorial-status'].hidden = !practiced;
+      const panel = lesson.panel;
+      const canOpen = panel && panel !== this.panel
+        && (panel !== 'actor' || this.focusedUnit)
+        && (panel !== 'station' || this.game.station(this.stationId));
+      this.nodes['tutorial-open'].hidden = !canOpen;
+      if (canOpen) {
+        this.setText('tutorial-open','Abrir ' + PANELS[panel][1]);
+        highlight = this.nodes['game-shell'].querySelector('.dock [data-panel="' + panel + '"], .mast-actions [data-panel="' + panel + '"]');
+      } else if (lesson.control && !practiced) {
+        highlight = (panel ? this.nodes['drawer-content'] : this.nodes['map-stage']).querySelector(lesson.control);
+      }
+    } else {
+      delete card.dataset.lesson;
+    }
+    if (highlight !== this.tutorialHighlight) {
+      this.tutorialHighlight?.classList.remove('tutorial-highlight');
+      this.tutorialHighlight = highlight;
+      highlight?.classList.add('tutorial-highlight');
+    }
+  }
+
+  dismissTutorial() {
+    this.game.tutorials.dismiss();
+    this.renderTutorial();
+    this.nodes['tutorial-menu'].focus({preventScroll:true});
   }
 
   select(actors, append = false, toggle = false) {
@@ -633,6 +694,7 @@ export class UI {
   }
 
   changeLayer(dir) {
+    const before = this.view.ceiling;
     if (!dir) this.view.ceiling = HEIGHT - 1;
     else {
       const { x,y } = this.renderer.camera;
@@ -643,6 +705,7 @@ export class UI {
     }
     this.refreshButtons();
     this.updateHover();
+    if (this.view.ceiling !== before) this.recordTutorial(this.view.ceiling === HEIGHT - 1 ? 'surface' : 'layers');
   }
 
   bindInput() {
@@ -735,12 +798,14 @@ export class UI {
         if (!this.selected.size) return;
         this.groups.set(key,[...this.selected]);
         this.notify('Grupo ' + key + ' guardado.');
+        this.recordTutorial('group');
       } else {
         const ids = this.groups.get(key);
         if (!ids?.length) return this.notify('El grupo ' + key + ' está vacío.',true);
         const actors = this.aliveUnits.filter(actor => ids.includes(actor.id));
         this.select(actors,event.shiftKey);
         this.notify('Grupo ' + key + ' · ' + actors.length + ' habitantes.');
+        if (actors.length) this.recordTutorial('group-recalled');
       }
       return;
     }
@@ -769,6 +834,7 @@ export class UI {
   }
 
   escape() {
+    if (this.nodes.tutorial.contains(document.activeElement)) return this.dismissTutorial();
     if (this.panel) return this.openPanel(null);
     if (this.tool !== 'select') return this.setTool('select');
     if (!this.selected.size) return;
@@ -902,12 +968,13 @@ export class UI {
       if (target.kind !== 'block' || target.face !== 'top') return this.notify('Señala la cara superior del suelo.',true);
       const site = { x: target.x, y: target.y, z: target.z + 1 };
       if (this.tool === 'shelter') {
-        this.useResult(this.game.planShelter(site,this.shelterFacing));
+        this.useResult(this.game.planShelter(site,this.shelterFacing),undefined,undefined,'shelter');
       } else {
         const room = this.game.rooms.inspect(site);
         const area = room.area + (room.area === 1 ? ' casilla' : ' casillas');
         const exits = room.doorCount + (room.doorCount === 1 ? ' acceso' : ' accesos');
         this.notify(room.enclosed ? 'Interior · ' + area + ' · ' + exits : room.reason,!room.enclosed);
+        if (room.enclosed) this.recordTutorial('interior');
       }
       return;
     }
@@ -993,6 +1060,8 @@ export class UI {
       const label = selected === 'cancel' ? 'Designaciones canceladas' : selected === 'pen' ? 'Corral designado'
         : selected === 'build' ? 'Planos colocados' : 'Trabajos designados';
       this.notify(label + ' · ' + issued);
+      const lesson = selected === 'build' ? DESIGNATION_LESSONS[options.building] ?? 'build' : DESIGNATION_LESSONS[selected];
+      if (lesson) this.recordTutorial(lesson);
     } else {
       this.notify('La designación requiere una celda válida y accesible.',true);
     }
@@ -1002,7 +1071,8 @@ export class UI {
     if (this.game.mode !== 'creative') return;
     const action = this.tool.slice('creative-'.length);
     const opts = { block: this.creativeBlock, kind: this.creativeLiquid, source: this.creativeSource, species: this.creativeSpecies };
-    this.useResult(this.game.creativeAction(action,target,opts),'Escenario modificado.','La celda no admite esa herramienta.');
+    const lesson = action === 'liquid' && opts.source ? 'creative-source' : this.tool;
+    this.useResult(this.game.creativeAction(action,target,opts),'Escenario modificado.','La celda no admite esa herramienta.',lesson);
   }
 
   updateHover() {
@@ -1069,6 +1139,14 @@ export class UI {
       this.html.delete(this.nodes['drawer-content']);
     }
     this.refreshButtons();
+    if (panel === 'actor' && this.focusedUnit) {
+      this.game.tutorials.record(this.focusedUnit.kind === 'settler' ? 'gear' : 'pack');
+    } else if (panel === 'station' && this.game.station(this.stationId)?.kind === 'farm') {
+      this.game.tutorials.record('crops');
+    } else if (['inventory','machines','save'].includes(panel)) {
+      this.game.tutorials.record(panel);
+    }
+    this.renderTutorial();
     if (!panel) return;
     this.keys.clear();
     if (panel === 'save') this.loadSaves();
@@ -1089,7 +1167,7 @@ export class UI {
       orders: () => this.ordersPanel(), research: () => this.researchPanel(), events: () => this.eventsPanel(),
       station: () => this.stationPanel(station), settings: () => this.settingsPanel(), save: () => this.savePanel(),
       husbandry: () => this.husbandryPanel(), machines: () => this.machinesPanel(),
-      creative: () => this.creativePanel(), help: () => this.helpPanel(),
+      creative: () => this.creativePanel(), help: () => this.helpPanel(), tutorials: () => this.tutorialsPanel(),
     };
     this.setHTML(content,renderers[this.panel](),true);
   }
@@ -1523,6 +1601,21 @@ export class UI {
     return '<dl class="help-table">' + controls.map(([action,description]) => '<dt>' + safe(action) + '</dt><dd>' + safe(description) + '</dd>').join('') + '</dl>';
   }
 
+  tutorialsPanel() {
+    const { tutorials } = this.game;
+    const entries = tutorials.discovered.reverse().map(id => {
+      const lesson = LESSONS[id];
+      const practiced = tutorials.practiced(lesson);
+      return '<article class="card row tutorial-entry"><div><strong>' + safe(lesson.title) + '</strong>'
+        + (practiced ? '<small class="item-meta">Práctica completada</small>' : '') + '</div>'
+        + button('Releer','tutorial-replay',id,'aria-label="Releer ' + safe(lesson.title) + '"') + '</article>';
+    });
+    return '<label class="option-row"><input type="checkbox" data-change="tutorial-automatic" data-field="tutorial-automatic"'
+      + (tutorials.automatic ? ' checked' : '') + '> Mostrar tutoriales al descubrir una mecánica</label>'
+      + (entries.length ? '<div class="card-list">' + entries.join('') + '</div>'
+        : '<p class="empty">Las guías que descubras aparecerán en este diario.</p>');
+  }
+
   toolClick(id, append = false) {
     if (['eat','drink','rest'].includes(id)) {
       this.order(null,append,id);
@@ -1554,6 +1647,21 @@ export class UI {
     switch (action) {
       case 'close': return this.openPanel(null);
       case 'open': return this.openPanel(value);
+      case 'tutorial-dismiss': return this.dismissTutorial();
+      case 'tutorial-open': {
+        const panel = this.game.tutorials.current?.panel;
+        if (panel) {
+          this.openPanel(panel);
+          this.nodes.drawer.querySelector('[data-action="close"]').focus({preventScroll:true});
+        }
+        return;
+      }
+      case 'tutorial-replay':
+        if (this.game.tutorials.show(value)) {
+          this.openPanel(null);
+          this.nodes.tutorial.querySelector('[data-action="tutorial-dismiss"]').focus({preventScroll:true});
+        }
+        return;
       case 'center': return this.center();
       case 'reset-camera': return this.center(this.home.x,this.home.y,true);
       case 'zoom-in':
@@ -1613,18 +1721,20 @@ export class UI {
         this.applyStoreFilter(value);
         break;
       case 'research':
-        this.useResult(this.game.research(value),'Investigación en cola.','No se puede iniciar esa investigación.');
+        this.useResult(this.game.research(value),'Investigación en cola.','No se puede iniciar esa investigación.','research');
         break;
-      case 'rule':
-        this.useResult(this.game.setRule(value,this.numberField('rule-' + value)),'Regla de producción actualizada.');
+      case 'rule': {
+        const amount = this.numberField('rule-' + value);
+        this.useResult(this.game.setRule(value,amount),'Regla de producción actualizada.',undefined,amount > 0 ? 'rules' : undefined);
         break;
+      }
       case 'transfer':
         this.sendTransfer(this.field('transfer-item')?.value,this.numberField('transfer-amount',1),value);
         break;
       case 'unload': {
         const [actorId,item] = value.split('|');
         const amount = this.actorById(actorId)?.inventory.count(item) ?? 0;
-        this.useResult(this.game.unload(item,amount,actorId),'Descarga en cola.');
+        this.useResult(this.game.unload(item,amount,actorId),'Descarga en cola.',undefined,'unload');
         break;
       }
       case 'feed-animal': {
@@ -1633,11 +1743,11 @@ export class UI {
         const ok = animal && (selected.length
           ? this.game.command(selected,{...animal.cell,actor:animal},{kind:'tame',append:true})
           : this.game.tame(value));
-        this.useResult(ok,'Un habitante llevará la ración.','Hace falta una ración compatible o terminar la entrega anterior.');
+        this.useResult(ok,'Un habitante llevará la ración.','Hace falta una ración compatible o terminar la entrega anterior.','husbandry');
         break;
       }
       case 'product-animal':
-        this.useResult(this.game.animalProduct(value),'Recogida en cola.','El animal todavía no tiene un producto listo.');
+        this.useResult(this.game.animalProduct(value),'Recogida en cola.','El animal todavía no tiene un producto listo.','animal-products');
         break;
       case 'center-animal': {
         const animal = this.game.animal(value);
@@ -1645,19 +1755,20 @@ export class UI {
         break;
       }
       case 'build-pen':
-        this.useResult(this.game.planPen(value),'Planos del corral colocados.','El perímetro no admite más planos.');
+        this.useResult(this.game.planPen(value),'Planos del corral colocados.','El perímetro no admite más planos.','pen');
         break;
       case 'remove-pen':
         this.useResult(this.game.husbandry.removePen(value,this.game.creatures),'Designación de corral retirada.');
         break;
       case 'repair-machine':
-        this.useResult(this.game.repairMachine(fromMachineKey(value)),'Mantenimiento en cola.');
+        this.useResult(this.game.repairMachine(fromMachineKey(value)),'Mantenimiento en cola.',undefined,'machine-adjusted');
         break;
       case 'equip':
       case 'unequip': {
         const [actorId,item] = value.split('|');
         const actionMethod = action === 'equip' ? 'equip' : 'unequip';
-        this.useResult(this.game[actionMethod](actorId,item),action === 'equip' ? 'Objeto equipado.' : 'Objeto devuelto al inventario.');
+        const tutorial = this.actorById(actorId)?.kind === 'settler' ? 'equipment-changed' : undefined;
+        this.useResult(this.game[actionMethod](actorId,item),action === 'equip' ? 'Objeto equipado.' : 'Objeto devuelto al inventario.',undefined,tutorial);
         break;
       }
       case 'craft-manual':
@@ -1667,7 +1778,7 @@ export class UI {
         this.runStationControl(value);
         break;
       case 'creative-hour':
-        this.useResult(this.game.creativeAction('hour',null,{ hour: this.numberField('creative-hour',8) }),'Hora actualizada.');
+        this.useResult(this.game.creativeAction('hour',null,{ hour: this.numberField('creative-hour',8) }),'Hora actualizada.',undefined,'creative-hour');
         this.refreshHUD();
         break;
       case 'save': return this.saveOperation(() => this.onSave(this.field('save-name')?.value ?? ''),'Partida guardada.');
@@ -1703,6 +1814,10 @@ export class UI {
     }
     const { change,value } = input.dataset;
     switch (change) {
+      case 'tutorial-automatic':
+        this.game.tutorials.setAutomatic(input.checked);
+        this.renderTutorial();
+        break;
       case 'quality':
         this.view.quality = input.value;
         break;
@@ -1710,20 +1825,21 @@ export class UI {
         this.game.toggleSound(input.checked).then(() => this.renderDrawer(true)).catch(() => this.notify('El audio no está disponible.',true));
         return;
       case 'job-priority':
-        this.useResult(this.game.setJobPriority(value,Number(input.value)),'Prioridad actualizada.');
+        this.useResult(this.game.setJobPriority(value,Number(input.value)),'Prioridad actualizada.',undefined,'priorities');
         break;
       case 'store-priority':
-        this.useResult(this.game.storeFilters(value,{ priority: Number(input.value) }),'Prioridad del depósito actualizada.');
+        this.useResult(this.game.storeFilters(value,{ priority: Number(input.value) }),'Prioridad del depósito actualizada.',undefined,'stockpile');
         break;
       case 'profession':
-        this.useResult(this.game.setProfession(value,input.value),'Profesión actualizada.');
+        this.useResult(this.game.setProfession(value,input.value),'Profesión actualizada.',undefined,'profession');
         this.renderSelection();
         break;
       case 'animal-pen':
-        this.useResult(this.game.assignPen(value,input.value),'Corral asignado.','El animal o el corral no están disponibles.');
+        this.useResult(this.game.assignPen(value,input.value),'Corral asignado.','El animal o el corral no están disponibles.',
+          input.value ? 'pen-assigned' : undefined);
         break;
       case 'farm-crop':
-        this.useResult(this.game.setCrop(value,input.value),'Cultivo de la parcela actualizado.','Espera a que termine la cosecha.');
+        this.useResult(this.game.setCrop(value,input.value),'Cultivo de la parcela actualizado.','Espera a que termine la cosecha.','crops');
         break;
       case 'build-orientation':
         this.machineOrientation = input.value;
@@ -1735,7 +1851,7 @@ export class UI {
         if (Object.hasOwn(CROPS,input.value)) this.newFarmCrop = input.value;
         break;
       case 'machine-orientation':
-        this.useResult(this.game.orientMachine(fromMachineKey(value),input.value),'Orientación aplicada.');
+        this.useResult(this.game.orientMachine(fromMachineKey(value),input.value),'Orientación aplicada.',undefined,'machine-adjusted');
         break;
       case 'station-range':
         this.runStationControl(value,Number(input.value));
@@ -1771,7 +1887,7 @@ export class UI {
       this.notify('Filtro desconocido · ' + names[filter.indexOf(undefined)],true);
       return;
     }
-    this.useResult(this.game.storeFilters(storeId,{ filter }),'Filtro del depósito actualizado.');
+    this.useResult(this.game.storeFilters(storeId,{ filter }),'Filtro del depósito actualizado.',undefined,'stockpile');
   }
 
   sendTransfer(item, amount, actorId) {
@@ -1785,7 +1901,7 @@ export class UI {
       this.notify(actor.name + ' no tiene espacio suficiente para la entrega.',true);
       return;
     }
-    this.useResult(this.game.transfer(item,amount,actor.id),'Entrega solicitada para ' + actor.name + '.');
+    this.useResult(this.game.transfer(item,amount,actor.id),'Entrega solicitada para ' + actor.name + '.',undefined,'delivery');
   }
 
   dropDestination(event) {
@@ -1811,7 +1927,8 @@ export class UI {
   queueRecipe(recipeId, manual, stationId) {
     const qty = this.numberField('qty-' + recipeId,1);
     const result = this.game.queueCraft(recipeId,qty,{ manual, stationId: stationId || undefined });
-    if (!this.useResult(result,manual ? 'Operación manual en cola. Los habitantes llevarán los materiales.' : 'Fabricación en cola.','Falta una estación o una tecnología.')) return;
+    if (!this.useResult(result,manual ? 'Operación manual en cola. Los habitantes llevarán los materiales.' : 'Fabricación en cola.',
+      'Falta una estación o una tecnología.',manual ? 'manual' : 'craft')) return;
     if (manual && this.panel !== 'station') {
       const job = list(this.game.jobs?.jobs).findLast(job => job.type === 'craft' && job.data.recipeId === recipeId && job.data.manual);
       if (job?.data.stationId) {
@@ -1826,7 +1943,10 @@ export class UI {
     const result = this.game.stationAction(this.stationId,action,value);
     const status = normalizeResult(result);
     if (!status.ok) this.notify(status.message ?? 'Esta acción no corresponde a la fase actual.',true);
-    else if (value === undefined) this.notify('Interacción realizada.');
+    else {
+      this.recordTutorial('manual-control');
+      if (value === undefined) this.notify('Interacción realizada.');
+    }
   }
 
   async loadSaves() {
