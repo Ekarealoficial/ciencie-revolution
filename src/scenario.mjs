@@ -51,9 +51,12 @@ export function makeStore(id, cell, options = {}) {
 
 export function foundSettlement(game) {
   const spot = (x, y) => ({ x, y, z: game.world.surface(x, y) });
-  const people = [['Inés', 0, 0], ['Teo', -1, 1], ['Mara', 1, 1], ['Sorin', 0, -2]];
-  game.units = people.map(([name, x, y], index) => {
-    const actor = createSettler(game.id('colono'), name, spot(x, y), index);
+  const people = [
+    ['Inés', 0, 0, 'human'], ['Teo', -1, 1, 'elf'],
+    ['Mara', 1, 1, 'orc'], ['Sorin', 0, -2, 'human'],
+  ];
+  game.units = people.map(([name, x, y, species], index) => {
+    const actor = createSettler(game.id('colono'), name, spot(x, y), index, { species });
     actor.profession = 'all';
     return actor;
   });
@@ -61,7 +64,7 @@ export function foundSettlement(game) {
   const store = makeStore(game.id('almacen'), spot(-3, 1), { name: 'Almacén del campamento', width: 2, height: 2,
     inventory: { slots: 42, maxWeight: 320 } });
   const startingItems = { wood: 13, stone: 10, berries: 14, rations: 6, water: 13, seeds: 6, planks: 4, coal: 3, dirt: 6, clay: 3,
-    stone_axe: 1, stone_pick: 1, hammer: 1, hoe: 1, water_flask: 1, stone_shovel: 1 };
+    stone_axe: 1, stone_pick: 1, hammer: 1, hoe: 1, water_flask: 1, stone_shovel: 1, cloth_hood: 1, woven_tunic: 1, traveler_cloak: 1, animal_blanket: 1 };
   for (const [item, amount] of Object.entries(startingItems)) store.inventory.add(item, amount);
   game.stores.push(store);
 

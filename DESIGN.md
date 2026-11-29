@@ -29,6 +29,12 @@ Los datos de simulación son independientes del renderizado. El mundo se reconst
 
 ## Arte y ficción
 
-El terreno y las figuras usan arte pixelado original. Los perfiles de altura, vegetación y texturas ayudan a distinguir biomas y caras seleccionables. Las estaciones de química y metalurgia usan sustancias, escalas y controles ficticios. Las interacciones de combate se expresan con animaciones, cambios de salud y objetos recolectables.
+El terreno y las figuras usan arte pixelado original. El renderizador toma las caras superiores y laterales de un tileset isométrico compartido. Las variantes se eligen de manera estable según las coordenadas. La geometría conserva la profundidad y la selección de cada cara, y los líquidos pueden cambiar de altura entre pasos de simulación.
+
+El sistema paperdoll compone cuadros de 40 × 48 píxeles en cuatro direcciones con el ancla en (20, 43). Humanos, elfos y orcos comparten ranuras para pelo, ropa y equipamiento que se dibujan sobre siluetas con rasgos propios. El pelo, la piel y los ojos se heredan. Burros y llamas dibujan manta, montura, alforjas y bultos según el equipo y el peso que lleven. La ficha y el mapa usan la misma función de composición.
+
+Para añadir una prenda o herramienta, registra el objeto y su ranura en `src/inventory.mjs`. Allí puedes configurar `visual.shape`, `visual.color` y `visual.accent`. Las formas y su anclaje durante cada animación se definen en `src/paperdoll.mjs`. Ejecuta `node scripts/export-art.mjs` para actualizar las hojas PNG y sus índices.
+
+Las estaciones de química y metalurgia usan sustancias, escalas y controles ficticios. Las interacciones de combate se expresan con animaciones, cambios de salud y objetos recolectables.
 
 Consulta [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) para ver el estado comprobado de cada sistema.

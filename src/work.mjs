@@ -11,12 +11,15 @@ const provisions = {
 const labor = {
   extract: 'gatherer', water: 'gatherer', build: 'builder', haul: 'hauler', output: 'hauler',
   transfer: 'hauler', craft: 'crafter', research: 'crafter', sow: 'farmer', irrigate: 'farmer',
-  harvest: 'farmer',
+  harvest: 'farmer', tame: 'farmer', 'animal-product': 'farmer', unload: 'hauler', repair: 'builder',
 };
 const skillOf = { build: 'construction', research: 'research', sow: 'farming', irrigate: 'farming',
-  harvest: 'farming', craft: 'crafting', water: 'hauling' };
-const actionOf = { pickaxe: 'mine', axe: 'harvest', shovel: 'mine', build: 'build', research: 'craft',
-  sow: 'sow', irrigate: 'drink', harvest: 'harvest', water: 'drink', craft: 'craft' };
+  harvest: 'farming', craft: 'crafting', water: 'hauling', tame: 'farming',
+  'animal-product': 'farming', repair: 'construction' };
+const actionOf = { pickaxe: 'mine', axe: 'chop', shovel: 'dig', build: 'build', research: 'craft',
+  sow: 'sow', irrigate: 'drink', harvest: 'harvest', water: 'drink', craft: 'craft',
+  tame: 'tend', 'animal-product': 'tend', repair: 'build' };
+const stationAction = { campfire: 'cook', kitchen: 'cook', carpentry: 'saw', forge: 'forge', chemistry: 'mix', alchemy: 'mix' };
 const qty = (object, item) => Number(object?.[item] ?? 0);
 const workRemains = job => job && ['active', 'queued', 'manual'].includes(job.state);
 const matches = (actor, job) => !job.data.assigned?.length || job.data.assigned.includes(actor.id);
@@ -296,7 +299,7 @@ export class Workers {
           return;
         }
         work.stage = 'pickup';
-      } else if (job.type === 'haul' || job.type === 'output') {
+      } else if (['haul', 'output', 'unload'].includes(job.type)) {
         work.stage = 'collect';
       } else {
         work.stage = 'site';
@@ -331,7 +334,8 @@ export class Workers {
     if (work.stage === 'deposit') return this.deposit(actor, job, dt);
     if (work.stage === 'processing') return this.craft(actor, job, dt);
 
-    const target = job.type === 'transfer' ? game.getActor(job.data.recipientId)?.cell : job.target;
+    const target = job.type === 'transfer' ? game.getActor(job.data.recipientId)?.cell
+      : job.data.animalId ? game.animal(job.data.animalId)?.cell : job.target;
     if (!target) {
       game.cancelJob(job.id);
       return;
@@ -390,7 +394,7 @@ export class Workers {
 
   perform(actor, job, dt) {
     const { game } = this;
-    const tool = job.type === 'extract' ? BLOCKS[job.data.block]?.tool : job.type === 'build' ? 'hammer' : null;
+    const tool = job.type === 'extract' ? BLOCKS[job.data.block]?.tool : ['build', 'repair'].includes(job.type) ? 'hammer' : null;
     const held = tool && game.equipTool(actor, tool);
     const skill = job.type === 'extract' ? tool === 'axe' ? 'gathering' : 'mining'
       : skillOf[job.type] ?? job.type;
@@ -421,15 +425,24 @@ export class Workers {
 
   collect(actor, job, dt) {
     const { game } = this;
-    const source = job.type === 'output' ? game.station(job.data.stationId) : game.drops.find(drop => drop.id === job.data.dropId);
+    const source = job.type === 'output' ? game.station(job.data.stationId)
+      : job.type === 'unload' ? game.getActor(job.data.sourceId) : game.drops.find(drop => drop.id === job.data.dropId);
     if (!source) return this.complete(actor, job);
-    const status = this.travel(actor, game.approach(source), dt);
+    const status = this.travel(actor, game.approach(source.cell ?? source), dt);
     if (status === 'blocked') return this.release(actor, { retry: 4, reason: 'Carga sin camino' });
     if (status !== 'arrived') return;
     if (job.type === 'output') {
       for (const [item, count] of source.output.entries()) {
         const amount = source.output.transferTo(actor.inventory, item, count);
         if (amount) workCargo(actor)[item] = amount;
+      }
+    } else if (job.type === 'unload') {
+      const { item, remaining } = job.data;
+      if (!source.inventory.count(item)) return this.complete(actor, job);
+      const amount = source.inventory.transferTo(actor.inventory, item, remaining);
+      if (amount) {
+        workCargo(actor)[item] = amount;
+        job.data.remaining -= amount;
       }
     } else {
       const amount = actor.inventory.add(source.item, source.amount, { quality: source.quality, age: source.age, durability: source.durability });
@@ -459,6 +472,10 @@ export class Workers {
       }
       if (!Object.keys(cargo).length) {
         if (job.type === 'extract') game.achievement('gather');
+        if (job.type === 'unload' && job.data.remaining > 0) {
+          actor.work.stage = 'collect';
+          return;
+        }
         return this.complete(actor, job);
       }
       return;
@@ -507,14 +524,14 @@ export class Workers {
       this.release(actor);
     } else {
       actor.work.stage = 'processing';
-      actor.activity = 'craft';
+      actor.activity = stationAction[station.kind] ?? 'craft';
     }
   }
 
   craft(actor, job, dt) {
     const station = this.game.station(job.data.stationId);
     if (!station?.process) return this.complete(actor, job);
-    actor.activity = 'craft';
+    actor.activity = stationAction[station.kind] ?? 'craft';
     this.advanceProcess(station, job, dt, actor);
   }
 

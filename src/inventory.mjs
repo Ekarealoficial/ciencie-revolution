@@ -10,8 +10,8 @@ const treasure = 'Tesoros';
 const tool = (label, weight, kind, material, durability, efficiency) => ({
   label, weight, category: toolCategory, tool: kind, material, durability, efficiency, slot: 'hands', stack: 1,
 });
-const gear = (label, weight, slot, durability, armor = 0) => ({
-  label, weight, category: equipment, slot, durability, defense: armor, stack: 1,
+const gear = (label, weight, slot, durability, visual, defense = 0) => ({
+  label, weight, category: equipment, slot, durability, defense, stack: 1, visual: Object.freeze(visual),
 });
 const nourishment = (label, weight, value, shelfLife) => ({
   label, weight, category: food, food: value, shelfLife,
@@ -71,6 +71,7 @@ const records = {
   components: ['Banco de componentes', 2.1, construction],
   berries: nourishment('Bayas', 0.2, 14, 240), mushroom: nourishment('Setas', 0.25, 12, 240),
   raw_meat: nourishment('Carne cruda', 0.45, 10, 155), fish: nourishment('Pescado crudo', 0.4, 11, 150),
+  egg: nourishment('Huevo', 0.2, 11, 185),
   milk: { ...nourishment('Leche', 0.5, 13, 170), water: 7 },
   honey: nourishment('Miel', 0.3, 17, 1800), meal: nourishment('Comida cocinada', 0.45, 38, 440),
   rations: nourishment('Ración conservada', 0.4, 31, 1500),
@@ -89,14 +90,22 @@ const records = {
   saw: tool('Sierra', 0.9, 'saw', 'copper', 105, 1.5),
   knife: tool('Cuchillo de trabajo', 0.35, 'knife', 'stone', 72, 1.25),
   hoe: tool('Azada', 1.15, 'hoe', 'stone', 82, 1.3),
-  water_flask: { ...gear('Cantimplora', 0.65, 'accessory', 90), capacity: 4 },
-  leather_cap: gear('Gorro de cuero', 0.5, 'head', 84, 1),
-  leather_vest: gear('Chaleco de cuero', 1.3, 'torso', 108, 2),
-  cloth_leggings: gear('Pantalón de tela', 0.6, 'legs', 74, 1),
-  leather_boots: gear('Botas de cuero', 0.9, 'feet', 95, 1),
-  leather_pack: { ...gear('Mochila de cuero', 0.9, 'back', 92), carry: 6 },
-  iron_helm: gear('Casco de hierro', 1.5, 'head', 158, 3),
-  iron_armor: gear('Coraza de hierro', 3.2, 'torso', 190, 5),
+  water_flask: { ...gear('Cantimplora', 0.65, 'accessory', 90, { shape: 'flask', color: '#718c92', accent: '#c8af89' }), capacity: 4 },
+  leather_cap: gear('Gorro de cuero', 0.5, 'head', 84, { shape: 'cap', color: '#785842', accent: '#bb906a' }, 1),
+  leather_vest: gear('Chaleco de cuero', 1.3, 'torso', 108, { shape: 'vest', color: '#79503a', accent: '#bc9162' }, 2),
+  cloth_leggings: gear('Pantalón de tela', 0.6, 'legs', 74, { shape: 'leggings', color: '#6d7b83', accent: '#a7afb5' }, 1),
+  leather_boots: gear('Botas de cuero', 0.9, 'feet', 95, { shape: 'boots', color: '#6f4e3c', accent: '#a17b5b' }, 1),
+  leather_pack: { ...gear('Mochila de cuero', 0.9, 'back', 92, { shape: 'pack', color: '#956c49', accent: '#ca9c65' }), carry: 6 },
+  iron_helm: gear('Casco de hierro', 1.5, 'head', 158, { shape: 'helm', color: '#858c91', accent: '#c1cac4' }, 3),
+  iron_armor: gear('Coraza de hierro', 3.2, 'torso', 190, { shape: 'armor', color: '#6e8088', accent: '#b7c7ca' }, 5),
+  cloth_hood: gear('Capucha de tela', 0.35, 'head', 68, { shape: 'hood', color: '#554968', accent: '#ba9bb9' }),
+  woven_tunic: gear('Túnica tejida', 0.55, 'torso', 79, { shape: 'tunic', color: '#497f79', accent: '#d0c98d' }, 1),
+  leather_trousers: gear('Pantalón de cuero', 0.95, 'legs', 112, { shape: 'trousers', color: '#815943', accent: '#ba8d67' }, 2),
+  traveler_cloak: gear('Capa de viaje', 0.8, 'back', 91, { shape: 'cloak', color: '#466b88', accent: '#acc3cb' }),
+  wool_scarf: gear('Bufanda de lana', 0.25, 'accessory', 65, { shape: 'scarf', color: '#ae5a4e', accent: '#e9c486' }),
+  animal_blanket: gear('Manta de carga', 0.85, 'blanket', 96, { shape: 'blanket', color: '#3e7b81', accent: '#e0b46f' }),
+  pack_saddle: gear('Montura de carga', 2, 'saddle', 142, { shape: 'saddle', color: '#85583e', accent: '#c8ac7d' }),
+  saddlebags: gear('Alforjas', 1.4, 'pack', 124, { shape: 'pack', color: '#754d3b', accent: '#c6996a' }),
 };
 
 export const ITEMS = Object.freeze(Object.fromEntries(Object.entries(records).map(([id, entry]) => {

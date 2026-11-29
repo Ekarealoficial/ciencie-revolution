@@ -1,77 +1,15 @@
-// Original 32-pixel tiles and layered 40×48 actor sprites for Ciencie Revolution.
+// Original material textures and composed actor sprites for Ciencie Revolution.
+import { Inventory } from './inventory.mjs';
+import {
+  composeLayers, isPaperdoll, paperdollArtKey, paperdollLayers, pixelArt, pixelHash, rgb,
+  SPRITE_BASE, SPRITE_HEIGHT, SPRITE_WIDTH, tone, walking, working,
+} from './paperdoll.mjs';
+
+export { pixelHash, rgb, SPRITE_BASE, SPRITE_HEIGHT, SPRITE_WIDTH };
+export { samplePaperdollSheet } from './paperdoll.mjs';
+
 const TILE = 32;
 const SPACING = 34;
-export const SPRITE_WIDTH = 40;
-export const SPRITE_HEIGHT = 48;
-export const SPRITE_BASE = 43;
-
-const colors = new Map();
-export function rgb(hex) {
-  if (Array.isArray(hex)) return hex;
-  if (colors.has(hex)) return colors.get(hex);
-  const value = Number.parseInt((hex || '#ffffff').slice(1), 16);
-  const result = [value >> 16 & 255, value >> 8 & 255, value & 255];
-  colors.set(hex, result);
-  return result;
-}
-
-function tone(color, offset) {
-  return rgb(color).map(channel => Math.max(0, Math.min(255, channel + offset)));
-}
-
-export function pixelHash(x, y, seed = 0) {
-  const h = Math.imul(x ^ (seed * 0x7f4a7c15), 0x45d9f3b) ^ Math.imul(y, 0x27d4eb2d);
-  return ((h ^ h >>> 16) >>> 0) / 4294967296;
-}
-
-function pixelArt(width, height) {
-  const pixels = new Uint8Array(width * height * 4);
-  function rect(x, y, w, h, color, alpha = 255) {
-    const [r, g, b] = rgb(color);
-    x = Math.floor(x);
-    y = Math.floor(y);
-    const xEnd = Math.min(width, x + w);
-    const yEnd = Math.min(height, y + h);
-    for (let yy = Math.max(0, y); yy < yEnd; yy++) for (let xx = Math.max(0, x); xx < xEnd; xx++) {
-      const offset = (yy * width + xx) * 4;
-      pixels[offset] = r;
-      pixels[offset + 1] = g;
-      pixels[offset + 2] = b;
-      pixels[offset + 3] = alpha;
-    }
-  }
-  function poly(points, color) {
-    const start = Math.max(0, Math.floor(Math.min(...points.map(point => point[1]))));
-    const end = Math.min(height - 1, Math.ceil(Math.max(...points.map(point => point[1]))));
-    for (let y = start; y <= end; y++) {
-      const values = [];
-      const row = y + 0.5;
-      for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
-        const [x1, y1] = points[i], [x2, y2] = points[j];
-        if ((y1 > row) !== (y2 > row)) values.push(x1 + (row - y1) * (x2 - x1) / (y2 - y1));
-      }
-      values.sort((a, b) => a - b);
-      for (let i = 0; i + 1 < values.length; i += 2) {
-        const left = Math.ceil(values[i] - 0.5), right = Math.ceil(values[i + 1] - 0.5);
-        rect(left, y, right - left, 1, color);
-      }
-    }
-  }
-  function line(x1, y1, x2, y2, color, weight = 1) {
-    x1 = Math.round(x1); y1 = Math.round(y1); x2 = Math.round(x2); y2 = Math.round(y2);
-    const dx = Math.abs(x2 - x1), sx = x1 < x2 ? 1 : -1;
-    const dy = -Math.abs(y2 - y1), sy = y1 < y2 ? 1 : -1;
-    let error = dx + dy;
-    for (;;) {
-      rect(x1 - Math.floor(weight / 2), y1 - Math.floor(weight / 2), weight, weight, color);
-      if (x1 === x2 && y1 === y2) return;
-      const twice = 2 * error;
-      if (twice >= dy) { error += dy; x1 += sx; }
-      if (twice <= dx) { error += dx; y1 += sy; }
-    }
-  }
-  return { pixels, width, height, rect, poly, line };
-}
 
 const TILE_COLORS = {
   grass: ['#81936a', '#687d50', '#a0ab77'], grassEdge: ['#8a6952', '#705144', '#997b61'],
@@ -281,16 +219,6 @@ export function makeMaterialAtlas() {
   return { width, height, pixels, rect, locations };
 }
 
-const walking = new Set(['walk','run','graze','forage','flee','roam','hunt','carry','haul','move']);
-const working = new Set(['mine','dig','chop','fell','build','harvest','sow','craft','cook','fish','attack','interact','work','farm']);
-const heldTools = {
-  mine: 'pick', dig: 'shovel', chop: 'axe', fell: 'axe', build: 'hammer', harvest: 'sickle', sow: 'hoe',
-  cook: 'spoon', craft: 'hammer', fish: 'rod', attack: 'knife', farm: 'hoe', work: 'hammer', interact: 'hammer',
-};
-const EQUIPMENT_KEYS = ['head','torso','legs','feet','hands','back','accessory'];
-const APPEARANCE_KEYS = ['skin','hair','shirt','trousers'];
-const equipmentId = item => typeof item === 'string' ? item : item?.id ?? '';
-
 export function actorFrame(actor, elapsed) {
   if (['dead','sleep'].includes(actor.activity)) return actor.activity === 'dead' ? 0 : Math.floor(elapsed * 1.4) % 2;
   if (walking.has(actor.activity) || working.has(actor.activity) || ['fly','swim','hurt','eat','drink'].includes(actor.activity)) {
@@ -300,129 +228,9 @@ export function actorFrame(actor, elapsed) {
 }
 
 export function actorArtKey(actor, frame) {
-  return [actor.kind, actor.facing, actor.activity, frame,
-    ...APPEARANCE_KEYS.map(key => actor.appearance?.[key] ?? ''), ...EQUIPMENT_KEYS.map(key => equipmentId(actor.equipment?.[key]))].join('|');
-}
-
-function paintTool(brush, kind, x, y, reachX, reachY, shiny) {
-  const { rect, line, poly } = brush;
-  const dark = '#493d3b', wood = '#a27755';
-  const edge = shiny || '#a8aba0';
-  line(x, y, reachX, reachY, dark, 3);
-  line(x, y, reachX, reachY, wood, 1);
-  if (kind.includes('pick')) {
-    line(reachX - 4, reachY + 2, reachX - 1, reachY - 1, edge, 2);
-    line(reachX - 1, reachY - 1, reachX + 3, reachY, edge, 2);
-    rect(reachX + 3, reachY + 1, 2, 2, '#798983');
-  } else if (kind.includes('axe') || kind.includes('adze')) {
-    poly([[reachX-3,reachY-2],[reachX+3,reachY-2],[reachX+4,reachY+2],[reachX-3,reachY+3]], edge);
-    rect(reachX + 3, reachY - 2, 1, 5, '#d4ceae');
-  } else if (kind.includes('rod')) {
-    line(reachX, reachY, reachX + 3, reachY + 15, '#aaa99c');
-    rect(reachX + 2, reachY + 13, 2, 3, '#d88c68');
-  } else if (/knife|sword|sickle|saw/.test(kind)) {
-    line(x, y - 2, reachX, reachY, edge, 2);
-    rect(reachX, reachY-1, 2, 2, '#e2d6ab');
-  } else {
-    rect(reachX - 3, reachY - 2, 7, 5, '#666b64');
-    rect(reachX - 2, reachY - 2, 6, 2, edge);
-    rect(reachX - 3, reachY - 1, 1, 3, '#e0c79b');
-  }
-}
-
-function colonist(brush, actor, frame) {
-  const { rect, poly, line } = brush;
-  const look = actor.appearance ?? {};
-  const gear = Object.fromEntries(EQUIPMENT_KEYS.map(key => [key,equipmentId(actor.equipment?.[key])]));
-  const outline = '#34383b', skin = look.skin || '#d9a07a', hair = look.hair || '#514349';
-  const cloth = look.shirt || '#ce8c59', pants = look.trousers || '#5c686c';
-  const facing = (actor.facing ?? 0) & 3;
-  const rear = facing >= 2, side = (facing === 0 || facing === 3) ? 1 : -1;
-  const act = actor.activity || 'idle';
-  if (act === 'dead' || act === 'sleep') {
-    poly([[6,36],[12,34],[17,36],[24,35],[33,36],[36,40],[34,43],[9,43],[5,41]], outline);
-    rect(14, 37, 12, 4, cloth); rect(24, 38, 8, 3, pants); rect(31, 39, 4, 3, '#634c4a');
-    rect(8, 36, 7, 5, skin); rect(7, 36, 4, 4, hair); rect(12, 39, 2, 1, '#715854');
-    if (act === 'sleep' && frame) { rect(8, 30, 5, 1, '#ebe5c3'); rect(10, 31, 1, 2, '#ebe5c3'); rect(8, 33, 5, 1, '#ebe5c3'); }
-    return;
-  }
-  const walk = walking.has(act);
-  const work = working.has(act);
-  const step = walk ? [0,3,0,-3][frame] : 0;
-  const bob = walk && frame % 2 ? -1 : frame === 2 && act === 'idle' ? 1 : 0;
-  const lean = act === 'hurt' ? -side * 2 : work && frame === 2 ? side : 0;
-  const x = 20 + lean, y = 11 + bob;
-  const boot = gear.feet ? '#5e7776' : '#55494a';
-  // Feet, trousers and the near boot are composed independently from tunic and armor.
-  for (const f of [-1, 1]) {
-    const toe = x + f * 3 + f * step;
-    const leg = gear.legs ? '#7e9995' : pants;
-    poly([[x+f*3-3,31],[x+f*3+3,31],[toe+2,40],[toe-3,40]], outline);
-    line(x + f*3, 34, toe, 38, f < 0 ? tone(leg,-14) : leg, 4);
-    rect(toe - 3, 39, 6, 4, outline); rect(toe - 2, 39, 4, 2, boot);
-    rect(toe - 1, 39, 3, 1, tone(boot, 22));
-  }
-  if (gear.back || act === 'carry' || act === 'haul') {
-    const px = x - side * 6;
-    poly([[px-3,y+12],[px+3,y+11],[px+5,y+14],[px+5,y+23],[px+2,y+25],[px-4,y+24],[px-5,y+17]], outline);
-    rect(px-4, y+15, 8, 7, '#967554'); rect(px-3, y+13, 6, 4, '#b69266');
-    rect(px-3, y+18, 7, 1, '#634f45'); rect(px-2, y+20, 4, 2, '#a88459');
-  }
-  const tunic = gear.torso ? '#809697' : cloth;
-  poly([[x-7,y+11],[x-4,y+9],[x+4,y+9],[x+7,y+13],[x+8,32],[x+5,35],[x-6,34],[x-8,31]], outline);
-  poly([[x-6,y+12],[x-3,y+10],[x+3,y+10],[x+6,y+13],[x+6,32],[x+2,34],[x-6,32]], tunic);
-  poly([[x-5,y+15],[x,y+16],[x+4,y+14],[x+5,28],[x-4,29],[x-6,27]], tone(tunic, rear ? -8 : 8));
-  rect(x-6, 30, 12, 2, '#5e534c'); rect(x+side*2, 30, 2, 2, '#e6bf7c');
-  if (gear.torso) {
-    rect(x-4,y+14,8,1,'#b8b9a3'); rect(x-5,y+19,10,1,'#667f83'); rect(x-4,y+22,8,1,'#718b8c');
-    rect(x+side*3,y+15,1,4,'#a9b7ab');
-  } else {
-    rect(x-5,y+14,2,3,tone(tunic,22)); rect(x+3,y+13,2,3,tone(tunic,-12));
-  }
-  if (gear.accessory || !rear) {
-    rect(x-4,y+11,8,2, gear.accessory ? '#e0b36c' : tone(cloth,29));
-    rect(x+side*2,y+13,2,4, gear.accessory ? '#9e5f64' : tone(cloth,20));
-  }
-  const arm = side * (work ? [10,12,10,9][frame] : 7);
-  const armY = work ? [23,15,29,27][frame] + bob : act === 'eat' || act === 'drink' ? 20 + frame % 2 * 5 : 29 + side * step;
-  line(x + side*5, y+14, x + arm, armY, outline, 5);
-  line(x + side*5, y+14, x + arm, armY-1, tone(tunic, -12), 3);
-  rect(x + arm - 1, armY-2, 3, 4, tone(skin, -13));
-  rect(x + arm - 1, armY-2, 2, 2, skin);
-  if (act === 'carry' || act === 'haul') {
-    const hold = x + side * 7;
-    poly([[hold-5,24],[hold+3,24],[hold+6,27],[hold+6,33],[hold-5,32]], '#59473f');
-    rect(hold - 4, 25, 8, 2, '#d3a970'); rect(hold - 4, 28, 9, 4, '#a87e55'); rect(hold+1, 28, 1, 4, '#765942');
-  } else if (act === 'eat' || act === 'drink') {
-    rect(x + arm - 1, armY-5, 4, 5, act === 'drink' ? '#57a19b' : '#d6ac68');
-    rect(x + arm - 1, armY-5, 4, 1, act === 'drink' ? '#b4d1b5' : '#eed088');
-  } else {
-    const tool = gear.hands || heldTools[act];
-    if (tool) {
-      const tipX = Math.max(4, Math.min(35, x + arm + side * (work ? [4,3,6,3][frame] : 4)));
-      const tipY = armY - (work ? [10,12,0,6][frame] : 8);
-      paintTool(brush, tool, x + arm, armY, tipX, tipY, tool.includes('iron') ? '#ced1bd' : tool.includes('copper') ? '#c89e68' : '#a8aba0');
-    }
-  }
-  const hx = x + side;
-  poly([[hx-6,y-1],[hx-3,y-4],[hx+4,y-4],[hx+7,y-1],[hx+8,y+6],[hx+4,y+12],[hx-4,y+11],[hx-7,y+6]], outline);
-  poly([[hx-5,y-1],[hx-2,y-3],[hx+4,y-3],[hx+6,y],[hx+7,y+5],[hx+3,y+10],[hx-4,y+9],[hx-6,y+5]], rear ? hair : skin);
-  poly([[hx-5,y-2],[hx-2,y-4],[hx+4,y-4],[hx+7,y-1],[hx+7,y+2],[hx+2,y+1],[hx-1,y+2],[hx-5,y+5]], hair);
-  rect(hx-3,y-3,6,1,tone(hair,23)); rect(hx-5,y,2,3,tone(hair,18));
-  if (rear) { rect(hx-4,y+6,8,3,tone(hair,-14)); rect(hx-2,y+9,5,2,tone(skin,-16)); }
-  else {
-    rect(hx+side*3,y+4,2,1,'#393c3c'); rect(hx-side*2,y+4,1,1,'#4b4646');
-    rect(hx+side*4,y+6,2,2,tone(skin,17)); rect(hx+side,y+8,3,1,tone(skin,-38));
-    rect(hx-1,y+6,2,1,tone(skin,13));
-  }
-  if (gear.head) {
-    const metal = /iron|steel|bronze|copper|helm/.test(gear.head);
-    const helmet = metal ? '#8fa1a0' : '#a89363';
-    poly([[hx-7,y],[hx-6,y-3],[hx-3,y-6],[hx+3,y-6],[hx+7,y-3],[hx+8,y+1],[hx+6,y+3],[hx-7,y+2]], '#515956');
-    poly([[hx-6,y-1],[hx-4,y-4],[hx+2,y-5],[hx+5,y-4],[hx+7,y],[hx-5,y+1]], helmet);
-    rect(hx-3,y-4,5,1,tone(helmet,30)); rect(hx-7,y+1,15,1,tone(helmet,-18));
-  }
-  if (act === 'hurt') { rect(x+8,y-5,4,1,'#f1b786'); rect(x+9,y-6,1,3,'#f1b786'); }
+  return isPaperdoll(actor.kind)
+    ? paperdollArtKey(actor, frame)
+    : [actor.kind, (actor.facing ?? 0) & 3, actor.activity ?? 'idle', frame & 3].join('|');
 }
 
 const ANIMAL = {
@@ -552,40 +360,61 @@ function quadruped(brush, kind, palette, side, rear, frame, act) {
   if (kind === 'dragon') rect(hx+side*2,hy-2,2,1,'#f1b66f');
 }
 
-export function actorPixels(actor, frame) {
+function wildlifeLayer(actor, frame) {
   const brush = pixelArt(SPRITE_WIDTH, SPRITE_HEIGHT);
-  if (actor.kind === 'settler') colonist(brush, actor, frame);
-  else {
-    const direction = (actor.facing ?? 0) & 3;
-    const side = direction === 0 || direction === 3 ? 1 : -1;
-    const kind = actor.kind;
-    if (['bee','fish','dragonfly'].includes(kind)) smallWildlife(brush, kind, side, frame);
-    else if (kind.includes('slime') || ['golem','spirit','fire_elemental','water_elemental'].includes(kind)) magical(brush, kind, ANIMAL[kind], frame, actor.activity);
-    else quadruped(brush, kind, ANIMAL[kind] || ANIMAL.rabbit, side, direction >= 2, frame, actor.activity);
+  const direction = (actor.facing ?? 0) & 3;
+  const side = direction === 0 || direction === 3 ? 1 : -1;
+  const { kind, activity } = actor;
+  const phase = frame & 3;
+  const palette = Object.hasOwn(ANIMAL, kind) ? ANIMAL[kind] : ANIMAL.rabbit;
+  if (['bee', 'fish', 'dragonfly'].includes(kind)) smallWildlife(brush, kind, side, phase);
+  else if (kind?.includes('slime') || ['golem', 'spirit', 'fire_elemental', 'water_elemental'].includes(kind)) {
+    magical(brush, kind, palette, phase, activity);
+  } else {
+    quadruped(brush, kind, palette, side, direction >= 2, phase, activity);
   }
-  return { pixels: brush.pixels, width: brush.width, height: brush.height };
+  return { layer: 'body', name: 'body', pixels: brush.pixels, width: brush.width, height: brush.height };
+}
+
+export function actorLayers(actor, frame) {
+  return isPaperdoll(actor.kind) ? paperdollLayers(actor, frame) : [wildlifeLayer(actor, frame)];
+}
+
+export function actorPixels(actor, frame) {
+  const layers = actorLayers(actor, frame);
+  if (layers.length > 1) return composeLayers(layers);
+  const { pixels, width, height } = layers[0];
+  return { pixels, width, height };
 }
 
 export function sampleSpriteSheet() {
+  const tack = { blanket: 'animal_blanket', saddle: 'pack_saddle', pack: 'saddlebags' };
   const rows = [
     ['settler','idle'], ['settler','walk'], ['settler','mine'], ['settler','carry'],
     ['settler','sleep'], ['settler','build'], ['settler','eat'], ['settler','attack'],
     ...Object.keys(ANIMAL).map(kind => [kind,'roam']), ['dragonfly','fly'], ['bee','fly'], ['fish','swim'],
+    ['settler', 'walk', { species: 'elf', equipment: { back: 'traveler_cloak' } }],
+    ['settler', 'walk', { species: 'orc', equipment: { torso: 'leather_vest' } }],
+    ['donkey', 'walk', { species: 'donkey', equipment: tack, inventory: new Inventory({ maxWeight: 96, items: { wood: 78 } }) }],
+    ['llama', 'walk', { species: 'llama', equipment: tack, inventory: new Inventory({ maxWeight: 78, items: { wood: 34 } }) }],
   ];
   const width = SPRITE_WIDTH * 8;
   const height = SPRITE_HEIGHT * rows.length;
   const pixels = new Uint8Array(width * height * 4);
   const entries = [];
   for (let n = 0; n < rows.length; n++) for (let c = 0; c < 8; c++) {
-    const [kind,activity] = rows[n];
+    const [kind, activity, variant] = rows[n];
     const sx = c * SPRITE_WIDTH, sy = n * SPRITE_HEIGHT;
-    const facing = Math.floor(c / 2), frame = (c % 2) * 2;
-    const sample = actorPixels({ kind, activity, facing, appearance: {shirt:'#bf8654'}, equipment: n === 7 ? {head:'iron_helmet', torso:'iron_vest', hands:'iron_sword'} : {} }, frame);
+    const facing = Math.floor(c / 2), frame = (c % 2) * (variant ? 1 : 2);
+    const actor = { kind, activity, facing, ...variant };
+    if (n === 7) actor.equipment = { head: 'iron_helm', torso: 'iron_armor', hands: 'iron_sword' };
+    const sample = actorPixels(actor, frame);
     for (let y = 0; y < SPRITE_HEIGHT; y++) {
       const row = SPRITE_WIDTH * 4;
       pixels.set(sample.pixels.subarray(y * row,(y+1)*row), ((sy + y) * width + sx) * 4);
     }
-    entries.push({kind, activity, facing, frame, x:sx, y:sy, width:SPRITE_WIDTH, height:SPRITE_HEIGHT});
+    entries.push({kind, species: actor.species ?? (kind === 'settler' ? 'human' : kind), activity, facing, frame,
+      x:sx, y:sy, width:SPRITE_WIDTH, height:SPRITE_HEIGHT});
   }
   return { width, height, pixels, entries };
 }

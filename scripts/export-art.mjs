@@ -1,6 +1,7 @@
 import { deflateSync } from 'node:zlib';
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { makeMaterialAtlas, sampleSpriteSheet } from '../src/art.mjs';
+import { makeMaterialAtlas, samplePaperdollSheet, sampleSpriteSheet } from '../src/art.mjs';
+import { makeIsometricTileset } from '../src/tileset.mjs';
 
 const table = Uint32Array.from({ length: 256 }, (_, start) => {
   let value = start;
@@ -38,6 +39,16 @@ const directory = new URL('../assets/', import.meta.url);
 mkdirSync(directory, { recursive: true });
 const atlas = makeMaterialAtlas();
 const sprites = sampleSpriteSheet();
+const tileset = makeIsometricTileset();
+const layers = samplePaperdollSheet();
+writeFileSync(new URL('tileset-isometrico.png', directory), png(tileset));
+writeFileSync(new URL('tileset-isometrico.json', directory), JSON.stringify({
+  width: tileset.width, height: tileset.height, materials: tileset.materials, entries: tileset.entries,
+}, null, 2) + '\n');
+writeFileSync(new URL('paperdoll-capas.png', directory), png(layers));
+writeFileSync(new URL('paperdoll-capas.json', directory), JSON.stringify({
+  width: layers.width, height: layers.height, anchor: layers.anchor, entries: layers.entries,
+}, null, 2) + '\n');
 writeFileSync(new URL('terreno.png', directory), png(atlas));
 writeFileSync(new URL('criaturas-y-colonos.png', directory), png(sprites));
 writeFileSync(new URL('sprites.json', directory), JSON.stringify(sprites.entries, null, 2) + '\n');

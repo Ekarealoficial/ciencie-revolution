@@ -2,7 +2,7 @@ import { BLOCKS } from './catalog.mjs';
 import { CHUNK, HEIGHT, VoxelWorld } from './terrain.mjs';
 import { CAPACITY, Liquids } from './liquids.mjs';
 import {
-  applyDamage, createSettler, registerDescendant, restoreActor, snapshotActor,
+  applyDamage, createSettler, inheritGenetics, registerDescendant, restoreActor, snapshotActor,
   updateNeeds, updateRelationships,
 } from './actors.mjs';
 import { Ecology, createCreatureAudio } from './ecosystem.mjs';
@@ -16,9 +16,11 @@ import {
 import { Workers } from './work.mjs';
 import {
   JOURNEY, PROFESSIONS, STARTING_SEED, clockAt, distance,
-  foundSettlement, makeStore, roundCell, sameCell,
+  foundSettlement, locator, makeStore, roundCell, sameCell,
 } from './scenario.mjs';
 import { WorkshopNetwork } from './networks.mjs';
+import { Husbandry, HUSBANDRY } from './husbandry.mjs';
+import { foundPackAnimals, isOwnedPack, stepPackAnimal } from './livestock.mjs';
 
 const live = job => job && !['done', 'canceled'].includes(job.state);
 const limits = [0, 1, 2, 4];
@@ -28,6 +30,8 @@ const placement = {
   east: [1, 0, 0], south: [0, 1, 0], west: [-1, 0, 0],
   north: [0, -1, 0], bottom: [0, 0, -1], top: [0, 0, 1],
 };
+const equipmentRecord = gear => typeof gear === 'string'
+  ? { id: gear, durability: ITEMS[gear]?.durability, quality: 75 } : gear;
 const priorityOf = raw => Math.max(1, Math.min(5, Math.floor(Number(raw) || 3)));
 
 export class Colony {
@@ -40,7 +44,8 @@ export class Colony {
     this.world = saved ? VoxelWorld.fromSnapshot(saved.world) : new VoxelWorld(this.seed);
     this.liquids = new Liquids(this.world, saved?.liquids ?? null);
     this.navigator = new Navigator(this.world, this.liquids);
-    this.ecology = new Ecology(this.world, this.liquids, this.navigator, saved?.ecology ?? null);
+    this.husbandry = new Husbandry(this.world, saved?.husbandry);
+    this.ecology = new Ecology(this.world, this.liquids, this.navigator, saved?.ecology ?? null, this.husbandry);
     this.workers = new Workers(this);
     this.jobs = new JobBoard(saved?.jobs);
     this.elapsed = saved?.elapsed ?? 0;
@@ -78,7 +83,10 @@ export class Colony {
       } else {
         this.note('Modo creativo. Las herramientas de edición directa están activas.');
       }
-      if (this.fauna) this.populateStarter();
+      if (this.fauna) {
+        this.populateStarter();
+        if (this.mode === 'survival') foundPackAnimals(this);
+      }
     }
     this.refreshFog();
     this.refreshMetrics();
@@ -104,13 +112,16 @@ export class Colony {
 
   get creatures() { return this.ecology.creatures; }
 
+  get commandableUnits() { return [...this.units, ...this.creatures.filter(isOwnedPack)]; }
+  animal(id) { return this.creatures.find(animal => animal.id === id && animal.health > 0); }
+
   get objectives() {
     return JOURNEY.map(step => ({ ...step, done: this.completed.has(step.id) }));
   }
 
   id(prefix) { return prefix + '-' + this.nextId++; }
 
-  getActor(id) { return this.units.find(actor => actor.id === id); }
+  getActor(id) { return this.units.find(actor => actor.id === id) ?? this.creatures.find(actor => actor.id === id && isOwnedPack(actor)); }
   store(id) { return this.stores.find(store => store.id === id); }
   station(id) { return this.stations.find(station => station.id === id); }
 
@@ -138,7 +149,7 @@ export class Colony {
     if (key === this.lastView && !force) return;
     this.lastView = key;
     const pins = [
-      ...this.units.filter(unit => unit.health > 0).map(unit => unit.cell),
+      ...this.commandableUnits.filter(unit => unit.health > 0).map(unit => unit.cell),
       ...this.stations.map(station => ({ x: station.x, y: station.y })),
     ];
     this.world.stream(Math.floor(x), Math.floor(y), 2, pins);
@@ -148,7 +159,8 @@ export class Colony {
   refreshFog() {
     const points = this.mode === 'creative'
       ? [{ x: Math.floor(this.view?.x ?? 0), y: Math.floor(this.view?.y ?? 0), radius: 53 }]
-      : this.units.filter(unit => unit.health > 0).map(unit => ({ ...unit.cell, radius: 20 }));
+      : this.commandableUnits.filter(unit => unit.health > 0)
+        .map(unit => ({ ...unit.cell, radius: unit.kind === 'settler' ? 20 : 8 }));
     const key = points.map(point => point.x + ':' + point.y).join('|');
     if (this.lastFog === key) return;
     this.lastFog = key;
@@ -186,6 +198,7 @@ export class Colony {
         if (unit.health <= 0) this.defeatSettler(unit);
         else this.workers.tick(unit, dt);
       }
+      for (const animal of this.creatures) if (isOwnedPack(animal)) stepPackAnimal(this, animal, dt);
       this.workers.tickManual(dt);
     }
     if (this.fauna) {
@@ -195,7 +208,7 @@ export class Colony {
         onDamage: target => {
           if (target.kind === 'settler' && target.health <= 0) this.defeatSettler(target);
         },
-        onDrop: (item, amount, cell) => this.addDrop(item, amount, cell),
+        onDrop: (item, amount, cell, source, data) => this.addDrop(item, amount, cell, data),
         onEvent: event => this.note(typeof event === 'string' ? event : event.text ?? 'Actividad de fauna'),
         onSound: event => this.hear(event),
       });
@@ -213,7 +226,9 @@ export class Colony {
     const pairs = updateRelationships(this.units.filter(unit => unit.health > 0), days);
     if (!pairs?.length || this.units.length >= 24) return;
     const [first, second] = pairs[0];
-    const child = createSettler(this.id('colono'), 'Luz de Ramaje ' + this.nextId, { ...first.cell }, this.nextId);
+    const childId = this.id('colono');
+    const genes = inheritGenetics(first, second, this.seed + ':' + childId);
+    const child = createSettler(childId, 'Luz de Ramaje ' + this.nextId, { ...first.cell }, this.nextId, genes);
     child.age = 18;
     child.profession = 'all';
     registerDescendant(child, first, second);
@@ -225,7 +240,7 @@ export class Colony {
     this.network.step(this);
     if (this.mode === 'survival') {
       for (const inventory of [
-        ...this.stores.map(store => store.inventory), ...this.units.map(unit => unit.inventory),
+        ...this.stores.map(store => store.inventory), ...this.commandableUnits.map(unit => unit.inventory),
         ...this.stations.flatMap(station => [station.inventory, station.output]),
       ]) inventory.decay?.(dt);
       this.ledger.reconcile?.();
@@ -248,6 +263,8 @@ export class Colony {
         if (drop.age >= shelfLife) this.drops.splice(i, 1);
       }
       this.farm(dt);
+      this.queueHusbandry();
+      for (const node of this.network.maintenance()) this.repairMachine(node);
       this.queueHauls();
       for (const { recipeId, count } of planStockRules(this.rules, this.ledger, this.jobs, this.stations, this.technology, { workers: this.units, packets: this.network.packets })) {
         this.queueCraft(recipeId, count, { automatic: true });
@@ -292,7 +309,7 @@ export class Colony {
 
   setProfession(id, profession) {
     const actor = this.getActor(id);
-    if (!actor || !Object.hasOwn(PROFESSIONS, profession)) return false;
+    if (actor?.kind !== 'settler' || !Object.hasOwn(PROFESSIONS, profession)) return false;
     actor.profession = profession;
     this.note(actor.name + ' se especializa en ' + PROFESSIONS[profession].toLowerCase() + '.');
     return true;
@@ -305,15 +322,15 @@ export class Colony {
     return true;
   }
 
-  changeBlock(x, y, z, id) {
+  changeBlock(x, y, z, id, orientation) {
     if (!Object.hasOwn(BLOCKS, id)) return false;
     if (this.liquids.get(x, y, z)?.amount && !['air', 'channel', 'pipe', 'tank', 'aquatic_plant'].includes(id)) return false;
-    if (id !== 'air' && BLOCKS[id].solid && this.units.some(actor => actor.health > 0
+    if (id !== 'air' && BLOCKS[id].solid && this.commandableUnits.some(actor => actor.health > 0
       && actor.cell.x === x && actor.cell.y === y && (actor.cell.z === z || actor.cell.z + 1 === z))) return false;
     const former = this.world.getBlock(x, y, z);
     if (!this.world.setBlock(x, y, z, id)) return false;
     this.liquids.wake(x, y, z);
-    this.network.change({ x, y, z }, id);
+    this.network.change({ x, y, z }, id, orientation);
     if (former !== id) this.removeStructure({ x, y, z });
     return true;
   }
@@ -423,6 +440,7 @@ export class Colony {
       const job = this.jobs.get(target.id) ?? [...this.jobs.jobs.values()].find(candidate => live(candidate) && sameCell(candidate.target, cell));
       return job ? this.cancelJob(job.id) : null;
     }
+    if (kind === 'pen') return this.addPen(this.buildCell(target, options.exact), options.width, options.height);
     if (kind === 'build' || kind === 'farm' || kind === 'stockpile') {
       const id = (kind === 'build' ? options.building ?? options.block : kind) ?? 'wall';
       const spec = BUILDINGS[id] ?? (STATIONS[id] && { ...STATIONS[id], station: id });
@@ -431,7 +449,7 @@ export class Colony {
       if (id === 'stockpile') return this.addStockpile(site, options.width, options.height);
       if (!this.buildValid(site, spec.block)) return null;
       return this.addUnique('build', site, {
-        label: spec.label, block: spec.block, buildingId: id, station: spec.station,
+        label: spec.label, block: spec.block, buildingId: id, station: spec.station, orientation: options.orientation,
         cost: spec.cost ?? {}, delivered: {}, duration: spec.duration ?? (spec.station ? 5 : 2.8),
         assigned, priority,
       });
@@ -460,6 +478,9 @@ export class Colony {
     const y = Math.min(a.y, b.y);
     const width = Math.min(14, Math.abs(a.x - b.x) + 1);
     const height = Math.min(14, Math.abs(a.y - b.y) + 1);
+    if (kind === 'pen') {
+      return this.addPen({ x, y, z: a.z + (options.exact ? 0 : 1) }, width, height) ? 1 : 0;
+    }
     if (kind === 'stockpile' || options.building === 'stockpile') {
       return this.addStockpile({ x, y, z: a.z + (options.exact ? 0 : 1) }, width, height) ? 1 : 0;
     }
@@ -496,23 +517,34 @@ export class Colony {
       if (['eat', 'drink', 'rest'].includes(kind)) target = this.getActor(ids[0])?.cell;
       if (!validCell(target)) return 0;
     }
-    const selection = ids.map(id => this.getActor(id)).filter(unit => unit?.health > 0);
+    let selection = ids.map(id => this.getActor(id)).filter(unit => unit?.health > 0);
     if (!selection.length) return 0;
     const cell = roundCell(target);
     const animal = target.actor ?? this.creatures.find(mob => mob.id === target.id);
     const block = this.world.getBlock(cell.x, cell.y, cell.z);
     if (kind === 'context') {
       if (animal && animal.kind !== 'settler') {
-        kind = animal.kind === 'fish' ? 'fish' : animal.kind === 'dragonfly' || animal.kind === 'spirit' ? 'observe'
-          : ['sheep', 'cow', 'bee'].includes(animal.kind) ? 'tend' : 'hunt';
+        if (Object.hasOwn(HUSBANDRY, animal.kind)) kind = animal.domesticated ? 'animal-product' : 'tame';
+        else kind = animal.kind === 'fish' ? 'fish' : animal.kind === 'dragonfly' || animal.kind === 'spirit' ? 'observe'
+          : animal.kind === 'bee' ? 'tend' : 'hunt';
       } else if (target.kind === 'drop') kind = 'haul';
       else if (target.kind === 'liquid' && this.liquids.get(cell.x, cell.y, cell.z)?.kind === 'water') kind = 'water';
       else if (target.kind === 'block' && BLOCKS[block]?.drop && !['grass', 'dirt', 'sand', 'road', 'floor'].includes(block)) kind = 'gather';
       else kind = 'move';
     }
 
-    if (!append) this.cancelOrders(selection.map(unit => unit.id));
+    const moving = ['move', 'patrol'].includes(kind);
+    if (!moving) selection = selection.filter(unit => unit.kind === 'settler');
+    if (!selection.length) return 0;
     const assigned = selection.map(unit => unit.id);
+    if (!append) this.cancelOrders(assigned);
+    if (kind === 'tame' || kind === 'animal-product') {
+      const job = kind === 'tame' ? this.tame(animal?.id, { assigned }) : this.animalProduct(animal?.id, assigned);
+      if (!job) return 0;
+      for (const unit of selection) unit.orders.push({ jobId: job.id });
+      return selection.length;
+    }
+    if (kind === 'hunt' && animal?.domesticated) return 0;
     if (['mine', 'gather', 'water', 'dig'].includes(kind)) {
       const job = this.designate(kind, target, { assigned, priority: 4 });
       if (!job) return 0;
@@ -645,11 +677,19 @@ export class Colony {
       job.data.status = 'Esperando apoyo o hueco libre';
       return false;
     }
-    if (job.type === 'build' && this.units.some(unit => unit.health > 0 && sameCell(unit.cell, job.target))) {
-      job.data.status = 'Un habitante ocupa el plano';
+    if (job.type === 'build' && !this.clearConstructionSite(job.target)) {
+      job.data.status = 'Esperando que se despeje el plano';
       return false;
     }
     if (job.type === 'extract' && this.world.getBlock(job.target.x, job.target.y, job.target.z) !== job.data.block) {
+      this.cancelJob(job.id);
+      return false;
+    }
+    if (job.type === 'repair' && !this.network.status(job.target)) {
+      this.cancelJob(job.id);
+      return false;
+    }
+    if (['tame', 'animal-product'].includes(job.type) && !this.animal(job.data.animalId)) {
       this.cancelJob(job.id);
       return false;
     }
@@ -660,11 +700,29 @@ export class Colony {
     return true;
   }
 
+  clearConstructionSite(site) {
+    if (!BLOCKS[this.world.getBlock(site.x,site.y,site.z)]?.solid) {
+      const actors = this.commandableUnits.filter(actor => actor.health > 0);
+      const blockers = actors.filter(({cell}) => cell.x === site.x && cell.y === site.y
+        && (cell.z === site.z || cell.z + 1 === site.z));
+      if (!blockers.length) return true;
+      const planned = new Set(this.jobs.active().filter(job => job.type === 'build').map(job => locator(job.target)));
+      for (const actor of blockers) {
+        if (actor.work || actor.orders.length) continue;
+        const exits = this.approach(actor.cell,true).filter(cell => this.navigator.canStep(actor.cell,cell)
+          && !actors.some(other => sameCell(cell,other.cell)));
+        const target = exits.find(cell => !planned.has(locator(cell))) ?? exits[0];
+        if (target) actor.orders.unshift({ type: 'move', target });
+      }
+    }
+    return false;
+  }
+
   finishWork(job) {
     const target = job.target;
     const { x, y, z } = target;
     if (job.type === 'build') {
-      if (!this.changeBlock(x, y, z, job.data.block)) return null;
+      if (!this.changeBlock(x, y, z, job.data.block, job.data.orientation)) return null;
       const kind = job.data.station || (STATIONS[job.data.buildingId] && job.data.buildingId);
       if (kind) this.stations.push(makeStation(this.id('estacion'), kind, target));
       if (job.data.buildingId === 'chest') {
@@ -676,6 +734,36 @@ export class Colony {
       job.data.delivered = {};
       this.achievement('build');
       this.note('Construcción terminada · ' + job.data.label + '.');
+    }
+    if (job.type === 'repair') {
+      if (!this.network.repair(target)) {
+        this.cancelJob(job.id);
+        return null;
+      }
+      job.data.delivered = {};
+      this.note('Mantenimiento completado · ' + job.data.label + '.');
+    }
+    if (job.type === 'tame') {
+      const animal = this.animal(job.data.animalId);
+      const result = this.husbandry.feed(animal, job.data.food, this.elapsed);
+      if (!result.ok) {
+        this.note(result.reason, 'warning');
+        this.cancelJob(job.id);
+        return null;
+      }
+      job.data.delivered = {};
+      const trust = result.trust + '/' + result.required;
+      this.note(result.becameDomestic ? animal.name + ' ya forma parte de la colonia.'
+        : 'Alimento entregado a ' + animal.name + ' · confianza ' + trust + '.', 'success');
+    }
+    if (job.type === 'animal-product') {
+      const animal = this.animal(job.data.animalId);
+      const product = this.husbandry.harvest(animal, this.elapsed);
+      if (!product) {
+        this.cancelJob(job.id);
+        return null;
+      }
+      return { [product.item]: product.amount };
     }
     if (job.type === 'extract') {
       if (!this.changeBlock(x, y, z, 'air')) return null;
@@ -790,9 +878,12 @@ export class Colony {
   }
 
   equipTool(actor, idOrKind, exact = false) {
-    const held = actor.equipment.hands;
+    const held = equipmentRecord(actor.equipment.hands);
     const matches = id => id === idOrKind || (!exact && (ITEMS[id]?.tool === idOrKind || id.endsWith('_' + idOrKind)));
-    if (held?.id && matches(held.id) && held.durability > 0) return held;
+    if (held?.id && matches(held.id) && held.durability > 0) {
+      actor.equipment.hands = held;
+      return held;
+    }
     const id = actor.inventory.entries().find(([item]) => matches(item))?.[0];
     if (!id) return null;
     const data = actor.inventory.takeWithData?.(id) ?? (actor.inventory.take(id, 1) ? { id } : null);
@@ -809,7 +900,7 @@ export class Colony {
     const spec = ITEMS[itemId];
     if (!actor || !spec?.slot || !Object.hasOwn(actor.equipment, spec.slot)) return false;
     if (spec.slot === 'hands') return Boolean(this.equipTool(actor, itemId, true));
-    const oldGear = actor.equipment[spec.slot];
+    const oldGear = equipmentRecord(actor.equipment[spec.slot]);
     const item = actor.inventory.takeWithData(itemId);
     if (!item) return false;
     if (oldGear?.id && !actor.inventory.add(oldGear.id, 1, oldGear)) {
@@ -822,28 +913,129 @@ export class Colony {
 
   unequip(actorId, slot) {
     const actor = this.getActor(actorId);
-    const item = actor?.equipment[slot];
+    const item = equipmentRecord(actor?.equipment[slot]);
     if (!item?.id || !actor.inventory.add(item.id, 1, item)) return false;
     actor.equipment[slot] = null;
     return true;
   }
 
   tend(actor, target) {
+    if (Object.hasOwn(HUSBANDRY,target.kind)) {
+      const assigned = [actor.id];
+      const job = target.domesticated ? this.animalProduct(target.id,assigned) : this.tame(target.id,{assigned});
+      if (job) actor.orders.unshift({jobId:job.id});
+      return;
+    }
+    if (target.kind !== 'bee') return;
     if ((target.tendedAt ?? -100) + 72 > this.elapsed) {
       this.note(target.name + ' necesita tiempo antes de otra recolección.');
       return;
     }
-    const item = { sheep: 'wool', cow: 'milk', bee: 'honey' }[target.kind];
+    const item = 'honey';
     if (!item || !ITEMS[item]) return;
     target.tendedAt = this.elapsed;
     this.addDrop(item, 1, target.cell);
     this.note(actor.name + ' recogió ' + ITEMS[item].label.toLowerCase() + ' cerca de ' + target.name + '.');
   }
 
+  addPen(site, width = 3, height = 3) {
+    if (this.mode !== 'survival' || !site) return null;
+    const pen = this.husbandry.createPen(site, width, height);
+    if (pen) this.note('Corral designado · ' + pen.name + '.');
+    return pen;
+  }
+
+  planPen(id) {
+    const pen = this.husbandry.pen(id);
+    if (!pen || this.mode !== 'survival' || !this.technology.has('farm')) return 0;
+    const border = [];
+    for (let dy = 0; dy < pen.height; dy++) {
+      for (let dx = 0; dx < pen.width; dx++) {
+        const xEdge = dx === 0 || dx === pen.width - 1;
+        const yEdge = dy === 0 || dy === pen.height - 1;
+        if (xEdge || yEdge) {
+          const cell = { x: pen.x + dx, y: pen.y + dy, z: pen.z };
+          border.push({ ...cell, gate: xEdge !== yEdge, block: this.world.getBlock(cell.x,cell.y,cell.z) });
+        }
+      }
+    }
+    const planned = this.jobs.active().filter(job => job.type === 'build');
+    const door = border.find(tile => tile.gate && (tile.block === 'door'
+      || planned.some(job => sameCell(job.target,tile) && job.data.block === 'door')))
+      ?? border.find(tile => tile.gate && this.buildValid(tile,'door') && !planned.some(job => sameCell(job.target,tile)));
+    if (!door) return 0;
+    let count = 0;
+    for (const tile of border) {
+      if (tile.block !== 'air' || planned.some(job => sameCell(job.target,tile))) continue;
+      if (this.designate('build',tile,{building:sameCell(tile,door) ? 'door' : 'fence',exact:true})) count++;
+    }
+    return count;
+  }
+
+  assignPen(animalId, penId) {
+    return this.husbandry.assign(this.animal(animalId), penId || null);
+  }
+
+  tame(animalId, { assigned, food } = {}) {
+    const animal = this.animal(animalId);
+    const spec = animal && HUSBANDRY[animal.kind];
+    if (this.mode !== 'survival' || !spec) return null;
+    const allowed = food && spec.foods.includes(food);
+    if (food && !allowed) return null;
+    const item = allowed ? food : spec.foods.find(id => this.ledger.available(id) > 0);
+    if (!item || this.ledger.available(item) <= 0) return null;
+    if (this.jobs.active().some(job => job.type === 'tame' && job.data.animalId === animalId)) return null;
+    return this.jobs.add('tame', { ...animal.cell }, {
+      label: (animal.domesticated ? 'Alimentar a ' : 'Amansar a ') + animal.name,
+      animalId, assigned, food: item, cost: { [item]: 1 }, duration: 1.15, priority: 4,
+    });
+  }
+
+  animalProduct(animalId, assigned) {
+    const animal = this.animal(animalId);
+    if (!animal || !this.husbandry.status(animal, this.elapsed).ready) return null;
+    if (this.jobs.active().some(job => job.type === 'animal-product' && job.data.animalId === animalId)) return null;
+    return this.jobs.add('animal-product', { ...animal.cell }, {
+      label: 'Cuidar a ' + animal.name, animalId, assigned, duration: 1.5, priority: 2,
+    });
+  }
+
+  queueHusbandry() {
+    for (const animal of this.creatures) {
+      if (animal.health > 0 && animal.domesticated && animal.penId) this.animalProduct(animal.id);
+    }
+  }
+
+  unload(item, amount, actorId) {
+    const animal = this.getActor(actorId);
+    const quantity = Math.min(99, Math.floor(Number(amount)), animal?.inventory.count(item) ?? 0);
+    if (!isOwnedPack(animal) || !ITEMS[item] || !Number.isSafeInteger(quantity) || quantity < 1) return null;
+    if (this.jobs.active().some(job => job.type === 'unload' && job.data.sourceId === actorId && job.data.item === item)) return null;
+    return this.jobs.add('unload', { ...animal.cell }, {
+      label: 'Descargar ' + ITEMS[item].label + ' de ' + animal.name,
+      sourceId: actorId, item, remaining: quantity, priority: 4,
+    });
+  }
+
+  orientMachine(cell, orientation) {
+    return this.network.orient(roundCell(cell), orientation);
+  }
+
+  repairMachine(cell) {
+    if (this.mode === 'creative') return this.network.repair(cell);
+    const machine = this.network.status(cell);
+    if (!machine || machine.condition >= 100) return null;
+    const material = ['conveyor', 'waterwheel'].includes(machine.block) ? 'wood' : 'stone';
+    return this.addUnique('repair', roundCell(cell), {
+      label: 'Reparar ' + BLOCKS[machine.block].label.toLowerCase(),
+      cost: { [material]: 1 }, delivered: {}, duration: 2, priority: 4,
+    });
+  }
+
   defeatCreature(target) {
     target.health = 0;
     this.ecology.defeat(target, {
-      onDrop: (item, amount, cell) => this.addDrop(item, amount, cell),
+      onDrop: (item, amount, cell, source, data) => this.addDrop(item, amount, cell, data),
       onEvent: event => this.note(typeof event === 'string' ? event : event.text ?? target.name + ' se retiró.'),
       onSound: event => this.hear(event),
     });
@@ -855,7 +1047,8 @@ export class Colony {
     this.workers.release(actor);
     for (const [item, amount] of actor.inventory.entries()) this.dropFrom(actor.inventory, item, amount, actor.cell);
     for (const [slot, gear] of Object.entries(actor.equipment)) {
-      if (gear?.id) this.addDrop(gear.id, 1, actor.cell, gear);
+      const item = equipmentRecord(gear);
+      if (item?.id) this.addDrop(item.id, 1, actor.cell, item);
       actor.equipment[slot] = null;
     }
     actor.activity = 'dead';
@@ -897,7 +1090,7 @@ export class Colony {
       const added = this.liquids.pour(destination.x, destination.y, destination.z, options.kind, CAPACITY, Boolean(options.source));
       return Boolean(added || (!wasSource && this.liquids.get(destination.x, destination.y, destination.z)?.source));
     }
-    if (action === 'block') return this.changeBlock(origin.x, origin.y, origin.z, options.block);
+    if (action === 'block') return this.changeBlock(origin.x, origin.y, origin.z, options.block, options.orientation);
     return false;
   }
 
@@ -906,7 +1099,7 @@ export class Colony {
     return {
       version: 1, seed: this.seed, mode: this.mode, speed: this.speed, nextId: this.nextId,
       elapsed: this.elapsed, hours: this.hours, world: this.world.snapshot(), liquids: this.liquids.snapshot(),
-      ecology: this.ecology.snapshot(), network: this.network.snapshot(),
+      ecology: this.ecology.snapshot(), husbandry: this.husbandry.snapshot(), network: this.network.snapshot(),
       units: this.units.map(snapshotActor),
       stores: this.stores.map(store => ({ ...store, inventory: store.inventory.snapshot() })),
       reservations: Array.isArray(ledger) ? ledger : ledger.reservations,

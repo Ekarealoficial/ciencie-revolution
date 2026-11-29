@@ -2,7 +2,12 @@ import { Inventory, ITEMS } from './inventory.mjs';
 import { sameCell } from './navigation.mjs';
 
 const clamp = (value, min = 0, max = 100) => Math.min(max, Math.max(min, value));
-const slots = ['head', 'torso', 'legs', 'feet', 'hands', 'back', 'accessory'];
+const packSlots = Object.freeze(['blanket', 'saddle', 'pack']);
+export const EQUIPMENT_SLOTS = Object.freeze({
+  settler: Object.freeze(['head', 'torso', 'legs', 'feet', 'hands', 'back', 'accessory']),
+  donkey: packSlots,
+  llama: packSlots,
+});
 
 const PROFILES = [
   { age: 33, personality: 'Metódica', stats: [8, 5, 7, 8, 2.15, 42], colors: ['#b97551', '#3f2927', '#af6a40', '#433b37'], skills: { mining: 2 } },
@@ -15,6 +20,9 @@ const PROFILES = [
 
 const STAT_KEYS = ['strength', 'agility', 'intelligence', 'endurance', 'speed', 'carry'];
 const COLOR_KEYS = ['skin', 'hair', 'shirt', 'trousers'];
+const GENETIC_KEYS = ['skin', 'hair', 'eyes', 'hairStyle'];
+const HUMAN_HAIR = ['crop', 'swept', 'curls'];
+const HUMAN_EYES = ['#513328', '#664533', '#424f53', '#685938', '#563634', '#69674a'];
 const STRENGTH_SKILLS = new Set(['mining', 'construction', 'hauling', 'smithing']);
 const AGILITY_SKILLS = new Set(['fishing', 'hunting', 'gathering', 'farming']);
 const SKILL_ALIASES = new Map(Object.entries({
@@ -28,6 +36,47 @@ function attributes(keys, values) {
   return Object.fromEntries(keys.map((key, index) => [key, values[index]]));
 }
 
+function settlerSpecies(label, looks) {
+  const keys = [...COLOR_KEYS, 'hairStyle', 'eyes'];
+  return Object.freeze({ label, looks: Object.freeze(looks.map(look => Object.freeze(attributes(keys, look)))) });
+}
+
+export const HUMAN_SPECIES = Object.freeze({
+  human: settlerSpecies('Humano', PROFILES.map(({ colors }, index) => [
+    ...colors, HUMAN_HAIR[index % HUMAN_HAIR.length], HUMAN_EYES[index],
+  ])),
+  elf: settlerSpecies('Elfo', [
+    ['#dfb49a', '#e6d5a8', '#3c7868', '#3c5361', 'braid', '#75a595'],
+    ['#b78672', '#60414c', '#548a8f', '#443b58', 'swept', '#a9b79c'],
+    ['#9c756a', '#cbaa6a', '#527d55', '#455a46', 'braid', '#809cbb'],
+  ]),
+  orc: settlerSpecies('Orco', [
+    ['#788f52', '#472d35', '#a36047', '#53423c', 'crest', '#d9a268'],
+    ['#5e8461', '#afaaa0', '#9b794d', '#4b5053', 'crest', '#d5b97c'],
+    ['#70937a', '#5d352b', '#80605b', '#444b42', 'crop', '#dc9c70'],
+  ]),
+});
+
+function profileNumber(index) {
+  return ((Math.trunc(index) % PROFILES.length) + PROFILES.length) % PROFILES.length || 0;
+}
+
+function settlerSpeciesId(id) {
+  return typeof id === 'string' && Object.hasOwn(HUMAN_SPECIES, id) ? id : 'human';
+}
+
+function settlerLook(speciesId, index) {
+  const { looks } = HUMAN_SPECIES[speciesId];
+  return looks[index % looks.length];
+}
+
+function naturalTraits(look, overrides) {
+  return Object.fromEntries(GENETIC_KEYS.map(key => {
+    const value = overrides?.[key];
+    return [key, typeof value === 'string' && value.length ? value : look[key]];
+  }));
+}
+
 function species(label, definition) {
   return Object.freeze({
     label, name: label, classification: 'passive', movement: 'land', behavior: 'forage',
@@ -38,6 +87,35 @@ function species(label, definition) {
     ...definition,
   });
 }
+
+function packSpecies(label, definition, variants) {
+  const coats = Object.freeze(Object.fromEntries(Object.entries(variants).map(([id, colors]) => [id, Object.freeze(colors)])));
+  return species(label, {
+    behavior: 'graze', animation: 'trot', food: ['grass', 'bush'],
+    ...definition, colors: Object.values(coats)[0], variants: coats,
+  });
+}
+
+export const PACK_SPECIES = Object.freeze({
+  donkey: packSpecies('Burro', {
+    slots: 20, maxWeight: 96, health: 49, speed: 1.48, endurance: 8, group: 4, reproduction: 210,
+    habitats: ['grassland', 'savanna', 'desert'], sound: [190, 0.29, 'triangle'],
+    drops: { hide: 2, raw_meat: 3 },
+  }, {
+    gray: ['#938e85', '#4d4540', '#bcb1a3', '#625a55'],
+    bay: ['#a47959', '#513d36', '#c2a182', '#71594e'],
+    dun: ['#a69c78', '#625449', '#c4bb96', '#726550'],
+  }),
+  llama: packSpecies('Llama', {
+    slots: 18, maxWeight: 78, health: 44, speed: 1.62, endurance: 7, group: 4, reproduction: 195,
+    habitats: ['grassland', 'mountains', 'savanna'], sound: [280, 0.18, 'triangle'],
+    drops: { wool: 3, raw_meat: 2 },
+  }, {
+    cream: ['#dfccaa', '#b09373', '#eee0c4', '#8d7863'],
+    russet: ['#b88767', '#875b4a', '#d9ad86', '#74584e'],
+    piebald: ['#cfc1a8', '#735849', '#eee2cc', '#70594f'],
+  }),
+});
 
 export const SPECIES = Object.freeze({
   sheep: species('Oveja', {
@@ -164,27 +242,39 @@ export const SPECIES = Object.freeze({
     habitats: ['desert', 'snow', 'mountains', 'volcanic', 'giant_forest', 'magical_woods'], animation: 'glide', sound: [112, 0.45, 'triangle'],
     colors: ['#9472a0', '#665077', '#d39e7e', '#543f64'], drops: { dragon_scale: 3, dragon_essence: 1 },
   }),
+  ...PACK_SPECIES,
 });
 
-function baseActor(id, kind, name, position, stats, colors, health) {
+function actorEquipment(kind, saved) {
+  const slots = EQUIPMENT_SLOTS[kind] ?? EQUIPMENT_SLOTS.settler;
+  return Object.fromEntries(slots.map(slot => [slot, saved?.[slot] ?? null]));
+}
+
+function baseActor(id, kind, name, position, stats, appearance, health) {
+  const inventorySlots = PACK_SPECIES[kind]?.slots ?? (kind === 'settler' ? 12 : 3);
   return {
     id, kind, name, x: position.x + 0.5, y: position.y + 0.5, z: position.z,
     cell: { ...position }, health, maxHealth: health,
     needs: { food: 92, water: 95, rest: 94, morale: 90 },
-    stats, appearance: attributes(COLOR_KEYS, colors),
-    equipment: Object.fromEntries(slots.map(slot => [slot, null])),
-    inventory: new Inventory({ slots: kind === 'settler' ? 12 : 3, maxWeight: stats.carry }),
+    stats, appearance,
+    equipment: actorEquipment(kind),
+    inventory: new Inventory({ slots: inventorySlots, maxWeight: stats.carry }),
     age: 0, skills: {}, skillExperience: {}, experience: 0, history: [], relations: {},
     orders: [], path: [], activity: 'idle', facing: 0, progress: 0,
     motion: null, fallSpeed: 0, nextAttack: 0, threatId: null, provokedFor: 0, hitTimer: 0,
   };
 }
 
-export function createSettler(id, name, position, profileIndex = 0) {
-  const index = ((Math.trunc(profileIndex) % PROFILES.length) + PROFILES.length) % PROFILES.length || 0;
+export function createSettler(id, name, position, profileIndex = 0, options = {}) {
+  const index = profileNumber(profileIndex);
   const profile = PROFILES[index];
+  const speciesId = settlerSpeciesId(options?.species);
+  const look = settlerLook(speciesId, index);
+  const genetics = naturalTraits(look, options?.genetics);
   const stats = attributes(STAT_KEYS, profile.stats);
-  const actor = baseActor(id, 'settler', name, position, stats, profile.colors, 70 + stats.endurance * 4);
+  const actor = baseActor(id, 'settler', name, position, stats, { ...look, ...genetics }, 70 + stats.endurance * 4);
+  actor.species = speciesId;
+  actor.genetics = genetics;
   actor.age = profile.age;
   actor.profileIndex = index;
   actor.personality = profile.personality;
@@ -193,6 +283,20 @@ export function createSettler(id, name, position, profileIndex = 0) {
   actor.combat = { attack: 5 + stats.strength * 0.75, defense: 1 + stats.endurance * 0.2, range: 1.55, interval: 1.15 };
   actor.familyCooldown = 0;
   return actor;
+}
+
+export function inheritGenetics(first, second, seed = 0) {
+  const [a, b] = String(first.id) <= String(second.id) ? [first, second] : [second, first];
+  const parents = [a, b].map(parent => {
+    const speciesId = settlerSpeciesId(parent.species);
+    const look = settlerLook(speciesId, profileNumber(parent.profileIndex));
+    return { species: speciesId, genetics: naturalTraits(look, parent.genetics ?? parent.appearance) };
+  });
+  const random = { randomState: actorSeed(`${seed}:${a.id}:${b.id}:herencia`) };
+  const chooseParent = () => parents[Math.floor(creatureRandom(random) * parents.length)];
+  const species = chooseParent().species;
+  const genetics = Object.fromEntries(GENETIC_KEYS.map(key => [key, chooseParent().genetics[key]]));
+  return { species, genetics };
 }
 
 export function actorSeed(seed) {
@@ -211,17 +315,22 @@ export function creatureRandom(actor) {
 }
 
 export function createCreature(id, kind, position, seed = 0) {
+  if (!Object.hasOwn(SPECIES, kind)) return null;
   const definition = SPECIES[kind];
-  if (!definition) return null;
-  const { attack, defense, range, interval, health, speed, endurance, movement, colors } = definition;
-  const stats = { strength: attack, agility: speed * 2, intelligence: 4, endurance, speed, carry: 5 };
-  const actor = baseActor(id, kind, definition.label, position, stats, colors, health);
+  const { attack, defense, range, interval, health, speed, endurance, movement, maxWeight = 5, variants, colors } = definition;
+  const randomState = actorSeed(`${seed}:${id}:${kind}`);
+  const coats = variants && Object.keys(variants);
+  const variant = coats && coats[randomState % coats.length];
+  const appearance = attributes(COLOR_KEYS, variants?.[variant] ?? colors);
+  if (variant) appearance.variant = variant;
+  const stats = { strength: attack, agility: speed * 2, intelligence: 4, endurance, speed, carry: maxWeight };
+  const actor = baseActor(id, kind, definition.label, position, stats, appearance, health);
   actor.species = kind;
   actor.flying = movement === 'air';
   if (movement === 'water') actor.z += 0.35;
   actor.combat = { attack, defense, range, interval };
   actor.home = { ...position };
-  actor.randomState = actorSeed(`${seed}:${id}:${kind}`);
+  actor.randomState = randomState;
   actor.age = 1 + creatureRandom(actor) * (kind === 'dragon' ? 150 : 5);
   actor.think = creatureRandom(actor);
   actor.targetId = null;
@@ -451,18 +560,19 @@ export function snapshotActor(actor) {
 
 export function restoreActor(data) {
   const { inventory, ...source } = data;
-  const fields = structuredClone(source);
+  const { species: speciesId, genetics, appearance, equipment, ...fields } = structuredClone(source);
   const actor = data.kind === 'settler'
-    ? createSettler(data.id, data.name, data.cell, data.profileIndex)
+    ? createSettler(data.id, data.name, data.cell, data.profileIndex, { species: speciesId, genetics: genetics ?? appearance })
     : createCreature(data.id, data.kind, data.cell);
   if (!actor) return null;
+  const inventoryOptions = { slots: actor.inventory.slots, maxWeight: actor.inventory.maxWeight, ...inventory };
   return {
     ...actor, ...fields,
     needs: { ...actor.needs, ...fields.needs },
     stats: { ...actor.stats, ...fields.stats },
-    appearance: { ...actor.appearance, ...fields.appearance },
-    equipment: { ...actor.equipment, ...fields.equipment },
+    appearance: { ...actor.appearance, ...appearance },
+    equipment: actorEquipment(actor.kind, equipment),
     combat: { ...actor.combat, ...fields.combat },
-    inventory: inventory ? new Inventory(inventory) : actor.inventory,
+    inventory: inventory ? new Inventory(inventoryOptions) : actor.inventory,
   };
 }

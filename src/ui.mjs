@@ -1,6 +1,8 @@
 import { BLOCKS, BIOMES } from './catalog.mjs';
 import { HEIGHT } from './terrain.mjs';
-import { SPECIES } from './actors.mjs';
+import { HUMAN_SPECIES, SPECIES } from './actors.mjs';
+import { actorArtKey, actorPixels } from './art.mjs';
+import { HUSBANDRY } from './husbandry.mjs';
 import { ITEMS } from './inventory.mjs';
 import { BUILDINGS, RECIPES, STATIONS, TECH, stationStatus } from './production.mjs';
 
@@ -59,6 +61,8 @@ const PANELS = {
   inventory: ['Recursos y logística', 'Inventario'],
   actor: ['Habitante', 'Ficha individual'],
   labor: ['Asignación de tareas', 'Profesiones'],
+  husbandry: ['Fauna de la colonia', 'Ganado y corrales'],
+  machines: ['Energía y logística', 'Máquinas'],
   orders: ['Gestor de la colonia', 'Trabajos y órdenes'],
   research: ['Progresión de la colonia', 'Tecnología'],
   events: ['Registro de la colonia', 'Acontecimientos'],
@@ -76,6 +80,7 @@ const TOOL_INFO = {
   water: ['Recoger agua', 'Señala un río o charco para recoger agua', 'drop'],
   farm: ['Cultivar', 'Marca suelo para designar una zona de cultivo', 'leaf'],
   stockpile: ['Almacenar', 'Marca suelo para crear una zona de almacenamiento', 'box'],
+  pen: ['Designar corral', 'Arrastra desde una esquina para marcar el terreno del corral', 'leaf'],
   cancel: ['Cancelar designación', 'Toca un trabajo o un plano para cancelarlo', 'close'],
   build: ['Construir', '', 'cube'],
   move: ['Mover', 'Toca el terreno para mover a los habitantes seleccionados', 'flag'],
@@ -107,7 +112,8 @@ const PROFESSIONS = {
 const ACTIVITIES = {
   idle: 'Disponible', walk: 'En camino', run: 'Corriendo', mine: 'Excavando', build: 'Construyendo',
   craft: 'Fabricando', carry: 'Transportando', eat: 'Comiendo', drink: 'Bebiendo', sleep: 'Descansando',
-  harvest: 'Recolectando', sow: 'Cultivando', fish: 'Pescando', attack: 'Defendiendo',
+  harvest: 'Recolectando', chop: 'Talando', dig: 'Excavando', cook: 'Cocinando', forge: 'Forjando',
+  mix: 'Mezclando', saw: 'Serrando', tend: 'Cuidando ganado', sow: 'Cultivando', fish: 'Pescando', attack: 'Defendiendo',
   hurt: 'Herido', dead: 'Falleció', rest: 'Descansando',
 };
 
@@ -116,7 +122,8 @@ const JOB_NAMES = {
   craft: 'Fabricar', research: 'Investigar', stockpile: 'Almacenar', hunt: 'Cazar', defend: 'Defender',
   patrol: 'Patrullar', move: 'Mover', transfer: 'Trasladar recursos', harvest: 'Cosechar', fish: 'Pescar',
   extract: 'Extraer', sow: 'Sembrar', water: 'Recoger agua', irrigate: 'Regar', tend: 'Cuidar fauna',
-  observe: 'Observar', eat: 'Comer', drink: 'Beber', rest: 'Descansar',
+  observe: 'Observar', tame: 'Alimentar ganado', 'animal-product': 'Recoger producto',
+  unload: 'Descargar animal', repair: 'Mantener máquina', eat: 'Comer', drink: 'Beber', rest: 'Descansar',
 };
 
 const JOB_STATUS = {
@@ -131,7 +138,14 @@ const CATEGORY_NAMES = {
   reagent: 'Reactivos ficticios', seed: 'Semillas', gear: 'Equipamiento', resource: 'Recursos',
 };
 
-const SLOT_NAMES = { head: 'Cabeza', torso: 'Torso', legs: 'Piernas', feet: 'Pies', hands: 'Manos', back: 'Espalda', accessory: 'Accesorio' };
+const SLOT_NAMES = { head: 'Cabeza', torso: 'Torso', legs: 'Piernas', feet: 'Pies', hands: 'Manos', back: 'Espalda', accessory: 'Accesorio', blanket: 'Manta', saddle: 'Montura', pack: 'Alforjas' };
+const DIRECTIONS = { auto: 'Automática', north: 'Norte', east: 'Este', south: 'Sur', west: 'Oeste' };
+const machineKey = ({x,y,z}) => [x,y,z].join(',');
+const fromMachineKey = key => {
+  const [x, y, z] = key.split(',').map(Number);
+  return { x, y, z };
+};
+const speciesName = actor => HUMAN_SPECIES[actor.species ?? 'human']?.label ?? SPECIES[actor.kind]?.label ?? actor.kind;
 const PHASES = { dawn: 'Amanecer', sunrise: 'Amanecer', day: 'Día', morning: 'Mañana', noon: 'Mediodía', afternoon: 'Tarde', dusk: 'Atardecer', sunset: 'Atardecer', night: 'Noche' };
 const ERA_NAMES = ['Supervivencia primitiva', 'Agricultura', 'Carpintería', 'Metalurgia', 'Mecanización', 'Química ficticia', 'Industria'];
 const STATION_PROPS = {
@@ -143,7 +157,7 @@ const STATION_PROPS = {
   purifier: ['water', 'filter', 'drop'],
 };
 const POINTER_ORDERS = new Set(['move','gather','water','hunt','defend','patrol','fish']);
-const AREA_TOOLS = new Set(['mine','build','farm','stockpile','cancel']);
+const AREA_TOOLS = new Set(['mine','build','farm','stockpile','pen','cancel']);
 const MOVE_KEYS = new Set(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright']);
 const PAN_SHORTCUTS = { b: 'build', e: 'extract', f: 'craft', i: 'inventory', o: 'orders', t: 'research', h: 'help' };
 
@@ -203,40 +217,15 @@ function registerIcons() {
 
 const portraitCache = new Map();
 function portrait(actor) {
-  const appearance = actor.appearance ?? {};
-  const skin = appearance.skin ?? '#d8a773';
-  const hair = appearance.hair ?? '#644631';
-  const shirt = appearance.shirt ?? '#7d9e74';
-  const key = [skin,hair,shirt,actor.id].join('/');
+  const preview = { ...actor, activity: 'idle', facing: 0 };
+  const key = actorArtKey(preview, 0);
   if (portraitCache.has(key)) return portraitCache.get(key);
+  const pixels = actorPixels(preview, 0);
   const canvas = document.createElement('canvas');
-  canvas.width = 24;
-  canvas.height = 27;
+  canvas.width = pixels.width;
+  canvas.height = pixels.height;
   const context = canvas.getContext('2d');
-  const paint = (color,x,y,width,height) => {
-    context.fillStyle = color;
-    context.fillRect(x,y,width,height);
-  };
-  paint('#303e2d',3,23,18,4);
-  paint('#263226',5,19,14,6);
-  paint('#29362a',7,17,10,6);
-  paint(shirt,4,22,16,5);
-  paint(shirt,7,20,10,4);
-  paint('#242c25',7,5,10,13);
-  paint('#242c25',5,8,14,7);
-  paint(skin,8,7,8,11);
-  paint(skin,6,10,12,5);
-  paint(skin,10,17,4,4);
-  paint(hair,7,5,10,4);
-  paint(hair,6,8,3,4);
-  paint(hair,15,8,3,4);
-  paint('#fff3cb44',8,6,5,1);
-  paint('#241f22',9,11,1,2);
-  paint('#241f22',14,11,1,2);
-  paint('#522d2a',11,15,3,1);
-  paint('#fff5cf40',7,22,2,5);
-  paint('#24372d60',16,22,3,5);
-  paint('#d1a95b',11,23,2,2);
+  context.putImageData(new ImageData(new Uint8ClampedArray(pixels.pixels), pixels.width, pixels.height), 0, 0);
   const url = canvas.toDataURL('image/png');
   portraitCache.set(key,url);
   if (portraitCache.size > 200) portraitCache.delete(portraitCache.keys().next().value);
@@ -334,6 +323,9 @@ export class UI {
     this.pointer = null;
     this.gesture = null;
     this.building = null;
+    this.machineOrientation = 'auto';
+    this.machineFocus = null;
+    this.animalFocus = null;
     this.creativeBlock = 'stone';
     this.creativeLiquid = 'water';
     this.creativeSpecies = Object.keys(SPECIES)[0] ?? 'rabbit';
@@ -361,7 +353,7 @@ export class UI {
   }
 
   get aliveUnits() {
-    return list(this.game?.units).filter(actor => actor.health > 0 && actor.activity !== 'dead');
+    return list(this.game?.commandableUnits ?? this.game?.units).filter(actor => actor.health > 0 && actor.activity !== 'dead');
   }
 
   get selectedUnits() {
@@ -441,7 +433,7 @@ export class UI {
     this.setText('resource-food', food);
     const water = list(ITEMS).filter(item => item.id === 'water' || item.id === 'clean_water' || item.category === 'drink').reduce((total,item) => total + count(item.id),0);
     this.setText('resource-water', water);
-    this.setText('resource-people', this.aliveUnits.length);
+    this.setText('resource-people', this.aliveUnits.filter(actor => actor.kind === 'settler').length);
     this.setText('time-day', 'Día ' + (clock.day ?? 1));
     this.setText('time-phase', PHASES[clock.phase] ?? clock.phase ?? (clock.hour < 12 ? 'Mañana' : 'Tarde'));
     this.setText('time-hour',timeLabel(clock.hour));
@@ -468,7 +460,8 @@ export class UI {
   renderSelection() {
     const actors = this.selectedUnits;
     const selectedNodes = this.nodes['selection-content'];
-    this.setText('selection-heading', actors.length > 1 ? 'Habitantes · ' + actors.length : 'Habitantes');
+    const groupLabel = actors.some(actor => actor.kind !== 'settler') ? 'Unidades' : 'Habitantes';
+    this.setText('selection-heading', actors.length > 1 ? groupLabel + ' · ' + actors.length : groupLabel);
     if (actors.length === 0) {
       const text = this.game.mode === 'creative' ? 'Explora el escenario o usa las herramientas creativas.' : 'Haz clic en un habitante o arrastra para seleccionar un grupo.';
       this.setHTML(selectedNodes, '<div class="selected-empty"><strong>Sin selección</strong><small>' + safe(text) + '</small></div>');
@@ -481,7 +474,7 @@ export class UI {
     }
     const actor = actors[0];
     this.setHTML(selectedNodes, '<div class="selected-card" data-actor-drop="' + safe(actor.id) + '">' + this.portraitMarkup(actor)
-      + '<div class="selected-main"><strong class="selected-name">' + safe(actor.name) + '</strong><small class="actor-state">' + safe(ACTIVITIES[actor.activity] ?? 'Disponible') + ' · ' + safe(PROFESSIONS[actor.profession] ?? 'Generalista') + '</small>'
+      + '<div class="selected-main"><strong class="selected-name">' + safe(actor.name) + '</strong><small class="actor-state">' + safe(ACTIVITIES[actor.activity] ?? 'Disponible') + ' · ' + safe(actor.kind === 'settler' ? speciesName(actor) : speciesName(actor) + ' de carga') + '</small>'
       + '<button type="button" class="inspect" data-action="inspect" data-value="' + safe(actor.id) + '">Ficha ' + icon('right') + '</button></div>'
       + '<div class="need-grid">' + NEEDS.map(([id,name,image,color]) => this.needMarkup(actor,id,name,image,color)).join('') + '</div></div>');
   }
@@ -907,6 +900,12 @@ export class UI {
     if (actor?.kind === 'settler' || this.aliveUnits.some(unit => unit.id === actor?.id)) {
       this.select([actor],append,true);
       if (touch && this.panel) this.openPanel(null);
+    } else if (actor && this.game.mode === 'survival' && Object.hasOwn(HUSBANDRY, actor.kind)) {
+      this.animalFocus = actor.id;
+      this.openPanel('husbandry');
+    } else if (this.game.network?.status(target)) {
+      this.machineFocus = machineKey(target);
+      this.openPanel('machines');
     } else if (target.kind === 'station') {
       this.stationId = target.station?.id ?? target.id;
       this.openPanel('station');
@@ -944,15 +943,28 @@ export class UI {
   designateArea(a,b) {
     const selected = this.tool;
     const definition = entry(BUILDINGS,this.building);
-    const makePoint = target => selected === 'build' ? this.placement(target) : target;
+    const makePoint = target => {
+      if (selected === 'build') return this.placement(target);
+      if (selected === 'pen') {
+        const block = this.game.world.getBlock(target.x,target.y,target.z);
+        return { ...target, z: target.z + (['fence','door'].includes(block) ? 0 : 1) };
+      }
+      return target;
+    };
     const start = makePoint(a);
     const end = makePoint(b);
     const single = a === b;
-    const options = selected === 'build' ? { block: definition?.block, building: definition?.id ?? this.building, exact: true } : {};
+    const options = selected === 'build' ? { block: definition?.block, building: definition?.id ?? this.building,
+      exact: true, orientation: this.machineOrientation } : selected === 'pen' ? {exact:true} : {};
+    if (selected === 'pen' && single) {
+      this.notify('Arrastra para marcar un corral de al menos 3 × 3.',true);
+      return;
+    }
     const result = single ? this.game.designate(selected,start,options) : this.game.designateArea(selected,start,end,options);
     const issued = typeof result === 'number' ? result : Number(Boolean(result));
     if (issued) {
-      const label = selected === 'cancel' ? 'Designaciones canceladas' : selected === 'build' ? 'Planos colocados' : 'Trabajos designados';
+      const label = selected === 'cancel' ? 'Designaciones canceladas' : selected === 'pen' ? 'Corral designado'
+        : selected === 'build' ? 'Planos colocados' : 'Trabajos designados';
       this.notify(label + ' · ' + issued);
     } else {
       this.notify('La designación requiere una celda válida y accesible.',true);
@@ -1036,13 +1048,15 @@ export class UI {
     if (!this.panel || (!force && content.contains(document.activeElement) && document.activeElement.matches('input,select'))) return;
     const [label,title] = PANELS[this.panel];
     const station = this.game.stations?.find(candidate => String(candidate.id) === String(this.stationId));
-    this.setText('drawer-label',label);
+    const actor = this.panel === 'actor' ? this.actorById(this.settlerId) : null;
+    this.setText('drawer-label',actor && actor.kind !== 'settler' ? 'Animal de carga' : label);
     this.setText('drawer-title',this.panel === 'station' && station ? stationName(station.kind) : title);
     const renderers = {
       build: () => this.buildPanel(), extract: () => this.extractPanel(), craft: () => this.craftPanel(),
       inventory: () => this.inventoryPanel(), actor: () => this.actorPanel(), labor: () => this.laborPanel(),
       orders: () => this.ordersPanel(), research: () => this.researchPanel(), events: () => this.eventsPanel(),
       station: () => this.stationPanel(station), settings: () => this.settingsPanel(), save: () => this.savePanel(),
+      husbandry: () => this.husbandryPanel(), machines: () => this.machinesPanel(),
       creative: () => this.creativePanel(), help: () => this.helpPanel(),
     };
     this.setHTML(content,renderers[this.panel](),true);
@@ -1079,6 +1093,8 @@ export class UI {
     return '<p>Elige un plano y colócalo sobre el terreno. Arrastra para crear varios. Los habitantes llevan los materiales y construyen.</p>'
       + '<div class="filter-row">' + this.searchMarkup('buildSearch','Buscar planos')
       + '<select class="input" data-filter data-field="buildGroup" aria-label="Tipo de plano">' + option('all','Todo',group) + option('structures','Estructuras',group) + option('stations','Estaciones',group) + '</select></div>'
+      + '<label class="option-row">Orientación de cintas y bombas <select class="input" data-change="build-orientation" aria-label="Orientación del plano">'
+      + Object.entries(DIRECTIONS).map(([key,label]) => option(key,label,this.machineOrientation)).join('') + '</select></label>'
       + (items.length ? '<div class="tool-list">' + items.join('') + '</div>' : '<p class="empty">No hay planos con ese filtro.</p>');
   }
 
@@ -1087,7 +1103,7 @@ export class UI {
     const entries = [
       ['mine','Designa un bloque o un área.'], ['gather','Asigna la recolección a tu selección.'],
       ['water','Envía habitantes a buscar agua.'], ['fish','Señala un pez para pescarlo.'],
-      ['farm','Coloca huertos. Requiere Agricultura.'], ['stockpile','Traza un depósito en el suelo.'],
+      ['farm','Coloca huertos. Requiere Agricultura.'], ['stockpile','Traza un depósito en el suelo.'], ['pen','Marca un corral para la fauna domesticada.'],
       ['move','Marca un destino para el grupo.'], ['hunt','Señala un animal en el mapa.'],
       ['defend','Mantén una posición vigilada.'], ['patrol','Recorre el trayecto de ida y vuelta.'],
       ['eat','Busca una ración en el almacén.'], ['drink','Busca agua para beber.'],
@@ -1160,7 +1176,8 @@ export class UI {
     return '<article class="card"><header><h3>Inventario de ' + safe(actor.name) + '</h3><span class="tag">' + (inventory?.usedSlots ?? 0) + '/' + (inventory?.slots ?? 0) + ' espacios</span></header>'
       + '<p class="item-meta">Carga · ' + (inventory?.weight ?? 0).toFixed(1) + ' / ' + (inventory?.maxWeight ?? 0) + '</p>'
       + (rows.length ? rows.map(([id,amount]) => '<div class="row"><span>' + safe(itemName(id)) + ' ×' + amount + '</span>'
-        + (entry(ITEMS,id)?.slot ? button('Equipar','equip',String(actor.id) + '|' + id) : '') + '</div>').join('') : '<p class="item-meta">Sin objetos.</p>')
+        + (Object.hasOwn(actor.equipment, entry(ITEMS,id)?.slot) ? button('Equipar','equip',String(actor.id) + '|' + id) : '')
+        + (actor.kind !== 'settler' ? button('Descargar','unload',String(actor.id) + '|' + id) : '') + '</div>').join('') : '<p class="item-meta">Sin objetos.</p>')
       + '</article>' + this.transferMarkup(actor,this.game.ledger?.summary() ?? []);
   }
 
@@ -1213,8 +1230,10 @@ export class UI {
       return '<div class="row"><span>' + safe(SLOT_NAMES[slot] ?? slot) + '</span><strong>' + safe(label) + '</strong>' + (gear ? button('Quitar','unequip',String(actor.id) + '|' + slot) : '') + '</div>';
     });
     const skills = dictionary(actor.skills).map(([skill,level]) => this.skillName(skill) + ' ' + level);
-    return '<article class="card"><header><h3>' + safe(actor.name) + '</h3><span class="tag">' + safe(PROFESSIONS[actor.profession] ?? 'Generalista') + '</span></header>'
-      + '<p class="item-meta">' + safe(ACTIVITIES[actor.activity] ?? 'Disponible') + (job?.data?.label ? ' · ' + safe(job.data.label) : '') + ' · Edad ' + Math.floor(actor.age ?? 0) + '</p>'
+    return '<article class="card"><header><div class="unit-identity">' + this.portraitMarkup(actor)
+      + '<div><h3>' + safe(actor.name) + '</h3><p class="item-meta">' + safe(speciesName(actor)) + '</p></div></div>'
+      + '<span class="tag">' + safe(actor.kind === 'settler' ? PROFESSIONS[actor.profession] ?? 'Generalista' : 'Animal de carga') + '</span></header>'
+      + '<p class="item-meta">' + safe(speciesName(actor)) + ' · ' + safe(ACTIVITIES[actor.activity] ?? 'Disponible') + (job?.data?.label ? ' · ' + safe(job.data.label) : '') + ' · Edad ' + Math.floor(actor.age ?? 0) + '</p>'
       + '<p class="item-meta">Salud · ' + Math.ceil(actor.health) + ' / ' + Math.ceil(actor.maxHealth ?? actor.health) + '</p>'
       + '<div class="need-grid">' + NEEDS.map(([id,name,image,color]) => this.needMarkup(actor,id,name,image,color)).join('') + '</div>'
       + (skills.length ? '<p class="item-meta">' + safe(skills.join(' · ')) + '</p>' : '') + '</article>'
@@ -1226,7 +1245,7 @@ export class UI {
   }
 
   laborPanel() {
-    const actors = this.aliveUnits;
+    const actors = this.aliveUnits.filter(actor => actor.kind === 'settler');
     return '<p>Los habitantes toman los trabajos compatibles con su profesión y priorizan los niveles más altos.</p>'
       + (actors.length ? '<div class="card-list">' + actors.map(actor => '<article class="card labor-row"><header><div><h3>' + safe(actor.name) + '</h3><p>' + safe(ACTIVITIES[actor.activity] ?? 'Disponible') + '</p></div>'
         + '<select class="input" data-change="profession" data-value="' + safe(actor.id) + '" data-field="profession-' + safe(actor.id) + '" aria-label="Profesión de ' + safe(actor.name) + '">'
@@ -1242,7 +1261,7 @@ export class UI {
     records.sort((a,b) => Number(b.id === focus) - Number(a.id === focus) || b.priority - a.priority);
     return '<div class="filter-row">'
       + '<select class="input" data-filter data-field="jobsFilter" aria-label="Estado del trabajo">' + option('live','Pendientes',filter) + option('all','Todos',filter) + option('done','Terminados',filter) + option('canceled','Cancelados',filter) + '</select>'
-      + button('Profesiones','open','labor') + button('Depósitos','stores') + '</div>'
+      + button('Profesiones','open','labor') + button('Depósitos','stores') + button('Máquinas','open','machines') + '</div>'
       + (records.length ? '<div class="card-list">' + records.slice(0,160).map(job => this.jobCard(job)).join('') + '</div>' : '<p class="empty">No hay trabajos en esta vista.</p>');
   }
 
@@ -1321,6 +1340,60 @@ export class UI {
     return '<article class="card"><h3>' + safe(title) + '</h3>'
       + '<p>Ubicación · ' + station.x + ', ' + station.y + ', ' + station.z + '</p>'
       + (station.kind === 'farm' ? '<p>' + (station.planted ? 'Sembrado' : 'Pendiente de siembra') + '</p>' + progress(station.growth ?? 0) : '') + '</article>';
+  }
+
+  husbandryPanel() {
+    if (this.game.mode !== 'survival') return '<p>Los corrales se gestionan desde una partida de supervivencia.</p>';
+    const ranch = this.game.husbandry;
+    const animals = this.game.creatures.filter(animal => Object.hasOwn(HUSBANDRY, animal.kind) && animal.health > 0
+      && (animal.domesticated || this.game.world.visibility(animal.cell.x,animal.cell.y) === 2));
+    animals.sort((a,b) => Number(b.id === this.animalFocus) - Number(a.id === this.animalFocus)
+      || Number(Boolean(b.domesticated)) - Number(Boolean(a.domesticated)));
+    const entries = animals.slice(0,24).map(animal => {
+      const status = ranch.status(animal,this.game.elapsed);
+      const foods = status.foods.map(itemName).join(', ');
+      const owned = status.domesticated;
+      const controls = owned
+        ? '<label>Corral <select class="input" data-change="animal-pen" data-value="' + safe(animal.id) + '" aria-label="Corral de ' + safe(animal.name) + '">'
+          + option('','Sin corral',status.penId || '') + ranch.pens.map(pen => option(pen.id,pen.name,status.penId)).join('') + '</select></label>'
+        : '<span class="item-meta">Confianza ' + status.trust + '/' + status.required + '</span>';
+      const item = status.product?.item ?? status.product;
+      const notice = status.ready ? 'Producto disponible · ' + itemName(item) : status.reason;
+      return '<article class="card" data-animal="' + safe(animal.id) + '"><header><h3>' + safe(animal.name) + '</h3><span class="tag">'
+        + safe(speciesName(animal)) + ' · ' + (owned ? 'Domesticado' : 'Silvestre') + '</span></header>'
+        + '<p class="item-meta">Alimento · ' + safe(foods) + '</p>' + controls + (notice ? '<p class="item-meta">' + safe(notice) + '</p>' : '')
+        + '<div class="card-actions">' + button(owned ? 'Alimentar' : 'Domesticar','feed-animal',animal.id)
+        + (status.ready ? button('Recoger producto','product-animal',animal.id) : '')
+        + (this.actorById(animal.id) ? button('Ficha y equipo','inspect',animal.id) : '')
+        + button('Ver en el mapa','center-animal',animal.id) + '</div></article>';
+    });
+    const pens = ranch.pens.map(pen => {
+      const state = ranch.inspectPen(pen.id);
+      return '<article class="card"><header><h3>' + safe(pen.name) + '</h3><span class="tag">' + pen.width + ' × ' + pen.height
+        + '</span></header><p>' + safe(state.valid ? 'Cerrado y accesible' : state.reason) + '</p><div class="card-actions">'
+        + (!state.valid && this.techUnlocked('farm') ? button('Planear cercas y puerta','build-pen',pen.id) : '')
+        + button('Retirar designación','remove-pen',pen.id) + '</div></article>';
+    });
+    return '<p>Los habitantes llevan las raciones del almacén. Marca un terreno y rodéalo con cercas y una puerta para reunir al ganado.</p>'
+      + button('Designar corral','choose-tool','pen') + (pens.length ? '<div class="card-list">' + pens.join('') + '</div>' : '')
+      + (entries.length ? '<div class="card-list">' + entries.join('') + '</div>' : '<p class="empty">No hay animales visibles para domesticar.</p>');
+  }
+
+  machinesPanel() {
+    const machines = [...this.game.network.nodes.values()].map(node => this.game.network.status(node)).filter(Boolean);
+    machines.sort((a,b) => Number(machineKey(b) === this.machineFocus) - Number(machineKey(a) === this.machineFocus)
+      || a.condition - b.condition);
+    return '<p>Una cinta orientada entrega por la cara elegida. Una bomba orientada recoge por detrás y vierte por delante.</p>'
+      + (machines.length ? '<div class="card-list">' + machines.slice(0,80).map(machine => {
+        const key = machineKey(machine);
+        const orientation = ['conveyor','pump'].includes(machine.block)
+          ? '<label class="option-row">Orientación <select class="input" data-change="machine-orientation" data-value="' + key + '" aria-label="Dirección de la máquina">'
+           + Object.entries(DIRECTIONS).map(([id,label]) => option(id,label,machine.orientation)).join('') + '</select></label>' : '';
+        const repair = machine.condition < 100 ? button('Solicitar reparación','repair-machine',key) : '';
+        return '<article class="card"><header><h3>' + safe(blockName(machine.block)) + '</h3><span class="tag">'
+          + (machine.powered ? 'Con energía' : 'Sin energía') + '</span></header><p class="item-meta">Estado · '
+          + Math.floor(machine.condition) + '% · ' + key + '</p>' + orientation + repair + '</article>';
+      }).join('') + '</div>' : '<p class="empty">Construye un mecanismo para verlo aquí.</p>');
   }
 
   settingsPanel() {
@@ -1497,6 +1570,38 @@ export class UI {
       case 'transfer':
         this.sendTransfer(this.field('transfer-item')?.value,this.numberField('transfer-amount',1),value);
         break;
+      case 'unload': {
+        const [actorId,item] = value.split('|');
+        const amount = this.actorById(actorId)?.inventory.count(item) ?? 0;
+        this.useResult(this.game.unload(item,amount,actorId),'Descarga en cola.');
+        break;
+      }
+      case 'feed-animal': {
+        const selected = this.selectedUnits.filter(actor => actor.kind === 'settler').map(actor => actor.id);
+        const animal = this.game.animal(value);
+        const ok = animal && (selected.length
+          ? this.game.command(selected,{...animal.cell,actor:animal},{kind:'tame',append:true})
+          : this.game.tame(value));
+        this.useResult(ok,'Un habitante llevará la ración.','Hace falta una ración compatible o terminar la entrega anterior.');
+        break;
+      }
+      case 'product-animal':
+        this.useResult(this.game.animalProduct(value),'Recogida en cola.','El animal todavía no tiene un producto listo.');
+        break;
+      case 'center-animal': {
+        const animal = this.game.animal(value);
+        if (animal) this.center(animal.x,animal.y);
+        break;
+      }
+      case 'build-pen':
+        this.useResult(this.game.planPen(value),'Planos del corral colocados.','El perímetro no admite más planos.');
+        break;
+      case 'remove-pen':
+        this.useResult(this.game.husbandry.removePen(value,this.game.creatures),'Designación de corral retirada.');
+        break;
+      case 'repair-machine':
+        this.useResult(this.game.repairMachine(fromMachineKey(value)),'Mantenimiento en cola.');
+        break;
       case 'equip':
       case 'unequip': {
         const [actorId,item] = value.split('|');
@@ -1562,6 +1667,15 @@ export class UI {
       case 'profession':
         this.useResult(this.game.setProfession(value,input.value),'Profesión actualizada.');
         this.renderSelection();
+        break;
+      case 'animal-pen':
+        this.useResult(this.game.assignPen(value,input.value),'Corral asignado.','El animal o el corral no están disponibles.');
+        break;
+      case 'build-orientation':
+        this.machineOrientation = input.value;
+        break;
+      case 'machine-orientation':
+        this.useResult(this.game.orientMachine(fromMachineKey(value),input.value),'Orientación aplicada.');
         break;
       case 'station-range':
         this.runStationControl(value,Number(input.value));

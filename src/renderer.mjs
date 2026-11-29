@@ -2,18 +2,19 @@ import { HEIGHT, CHUNK } from './terrain.mjs';
 import { BLOCKS, BIOMES } from './catalog.mjs';
 import { makeMaterialAtlas, actorPixels, actorFrame, actorArtKey, rgb, pixelHash,
   SPRITE_WIDTH, SPRITE_HEIGHT, SPRITE_BASE } from './art.mjs';
+import { ISOMETRIC_PROJECTION, makeIsometricTileset } from './tileset.mjs';
 
-const HALF_TILE = 22;
-const TILE_SLOPE = 11;
-const BLOCK_RISE = 20;
+const { halfWidth: HALF_TILE, halfDepth: TILE_SLOPE, rise: BLOCK_RISE } = ISOMETRIC_PROJECTION;
 const SCREEN_ANCHOR = 0.56;
 const WORLD_MAP_SIZE = 112;
 const FACE_NAMES = ['top', 'east', 'south'];
 const FACE_SPACE = CHUNK * CHUNK * HEIGHT * FACE_NAMES.length + 1;
 const FLOATS_PER_VERTEX = 13;
+const ISOMETRIC_ATLAS_FLAG = 8;
 const INITIAL_Z = 26;
 const WHITE = [1,1,1,1];
 const SURFACE_SHADES = [1, 0.88, 0.76];
+const AUXILIARY_FACES = new Set(['white', 'water', 'lava']);
 const CREATURE_GLOWS = new Set(['spirit','fire_slime','crystal_slime','fire_elemental','water_elemental','dragon']);
 const TABLES = new Set(['workbench','carpentry','research','chemistry','alchemy','assembly','loom','tannery','kitchen']);
 const MACHINES = new Set(['kiln','forge','mill','pottery','stonecut','purifier','tank','conveyor','axle','gear','waterwheel','pump','components']);
@@ -98,6 +99,7 @@ in float v_shade;
 flat in float v_kind;
 flat in float v_id;
 uniform sampler2D u_materials;
+uniform sampler2D u_tiles;
 uniform sampler2D u_sprites;
 uniform sampler2D u_columns;
 uniform vec3 u_map;
@@ -138,7 +140,14 @@ float shadowFactor() {
   return shade;
 }
 void main() {
-  vec4 texel = v_kind == 3.0 ? texture(u_sprites, v_uv) : texture(u_materials, v_uv);
+  float kind = v_kind;
+  vec4 texel;
+  if (kind >= ${ISOMETRIC_ATLAS_FLAG}.0) {
+    texel = texture(u_tiles, v_uv);
+    kind -= ${ISOMETRIC_ATLAS_FLAG}.0;
+  } else {
+    texel = kind == 3.0 ? texture(u_sprites, v_uv) : texture(u_materials, v_uv);
+  }
   if (texel.a * v_color.a < 0.12) discard;
   float visible = (u_creative == 1) ? 1.0 : columnAt(v_position.xy - vec2(0.007)).g;
   if (u_pick == 1) {
@@ -148,13 +157,13 @@ void main() {
     return;
   }
   if (visible < 0.24) {
-    if (v_kind >= 3.0) discard;
+    if (kind >= 3.0) discard;
     float blur = clamp(v_position.z * 0.0075 + 0.47, 0.15, 0.75);
     outColor = vec4(u_fogColor * blur + vec3(0.012,0.025,0.028), 1.0);
     return;
   }
   vec3 color = texel.rgb * v_color.rgb;
-  if (v_kind == 4.0) {
+  if (kind == 4.0) {
     outColor = vec4(color, texel.a * v_color.a);
     return;
   }
@@ -167,17 +176,17 @@ void main() {
       float brightness = max(0.0, 1.0 - dot(d,d));
       light += u_lightColors[i] * brightness * brightness * (0.95 - 0.55*u_light);
     }
-    if (v_kind == 1.0) {
+    if (kind == 1.0) {
       float ripple = step(0.91, fract(v_position.x * 0.47 + v_position.y * 0.65 - u_time * 0.30));
       color = mix(color, vec3(0.49,0.71,0.74), ripple * 0.25);
     }
-    if (v_kind == 2.0 || v_kind == 5.0) light = max(light, vec3(1.06, 0.84, 0.66));
+    if (kind == 2.0 || kind == 5.0) light = max(light, vec3(1.06, 0.84, 0.66));
     color *= light;
     if (visible < 0.75) color = mix(color, u_fogColor * 0.81, 0.53);
     outColor = vec4(color, texel.a * v_color.a);
     return;
   }
-  float shade = (u_sun < 0.025 || v_kind == 5.0) ? 1.0 : shadowFactor();
+  float shade = (u_sun < 0.025 || kind == 5.0) ? 1.0 : shadowFactor();
   float sunshine = mix(0.64, 1.0, shade) * u_sun;
   vec3 ambient = mix(vec3(0.31,0.43,0.63), vec3(0.87,0.92,0.96), clamp(u_light,0.0,1.0));
   vec3 light = ambient * (0.76 + 0.24 * v_shade) + u_tint * sunshine * (0.20 + 0.14 * v_shade);
@@ -188,14 +197,14 @@ void main() {
     float intensity = clamp(1.0 - sqrt(dot(d.xy,d.xy) + d.z * d.z * 1.2) / u_lights[i].w, 0.0, 1.0);
     light += u_lightColors[i] * intensity * intensity * (1.55 - 0.78 * u_light);
   }
-  if (v_kind == 1.0) {
+  if (kind == 1.0) {
     vec3 p = floor(v_position * 18.0) / 18.0;
     float wave = sin(p.x*3.8 + p.y*4.3 - u_time*2.45) * cos(p.x*6.8 - p.y*3.9 + u_time*1.4);
     float glint = smoothstep(0.77,0.96,wave) * (0.16 + u_sun * 0.22);
     color = mix(color, vec3(0.60,0.76,0.69), glint);
     color += 0.055 * vec3(0.30,0.62,1.0) + glint * 0.11;
   }
-  if (v_kind == 2.0 || v_kind == 5.0) {
+  if (kind == 2.0 || kind == 5.0) {
     float pulse = 0.86 + 0.11 * sin(u_time * 5.0 + v_position.x * 1.5);
     light = max(light, vec3(1.17,0.92,0.72) * pulse);
   }
@@ -362,23 +371,38 @@ function facePoints(x0,y0,z0,x1,y1,z1,index) {
 }
 
 class Geometry {
-  constructor(atlas) {
+  constructor(atlas, tileset) {
     this.atlas = atlas;
+    this.tileset = tileset;
     this.vertices = [];
     this.indices = [];
   }
 
   quad(points, uv, color = WHITE, shade = 1, kind = 0, id = 0, bias = 0) {
-    const i = this.vertices.length / FLOATS_PER_VERTEX;
     const coords = [[uv[0],uv[1]],[uv[2],uv[1]],[uv[2],uv[3]],[uv[0],uv[3]]];
+    this.quadUV(points,coords,color,shade,kind,id,bias);
+  }
+
+  quadUV(points, coords, color, shade, kind, id, bias) {
+    const i = this.vertices.length / FLOATS_PER_VERTEX;
+    const cornerShades = Array.isArray(shade);
     for (let n = 0; n < 4; n++) {
-      this.vertices.push(...points[n], ...coords[n], ...color, Array.isArray(shade) ? shade[n] : shade, kind, id, bias);
+      this.vertices.push(...points[n], ...coords[n], ...color, cornerShades ? shade[n] : shade, kind, id, bias);
     }
     this.indices.push(i, i+1, i+2, i, i+2, i+3);
   }
 
   face(x0,y0,z0,x1,y1,z1,index,material,variant = 0,color = WHITE,shade = SURFACE_SHADES[index],kind = 0,id = 0,bias = 0) {
-    this.quad(facePoints(x0,y0,z0,x1,y1,z1,index), this.atlas.rect(material,FACE_NAMES[index],variant),color,shade,kind,id,bias);
+    this.texturedFace(facePoints(x0,y0,z0,x1,y1,z1,index), index,material,variant,color,shade,kind,id,bias);
+  }
+
+  texturedFace(points,index,material,variant,color,shade,kind,id,bias) {
+    const face = FACE_NAMES[index];
+    if (AUXILIARY_FACES.has(material)) {
+      this.quad(points,this.atlas.rect(material,face,variant),color,shade,kind,id,bias);
+      return;
+    }
+    this.quadUV(points,this.tileset.coords(material,face,variant),color,shade,kind + ISOMETRIC_ATLAS_FLAG,id,bias);
   }
 
   cube(x,y,z,origin,extent,tile,variant = 0,id = 0,color = WHITE,type = 0) {
@@ -555,8 +579,8 @@ function customBlock(g,x,y,z,id,variant,faceId) {
   }
 }
 
-function buildLand(atlas,world,chunk,ceiling) {
-  const geometry = new Geometry(atlas);
+function buildLand(atlas,tileset,world,chunk,ceiling) {
+  const geometry = new Geometry(atlas,tileset);
   const lights = [];
   const {get,top} = localColumns(world,chunk,ceiling);
   const originX = chunk.cx * CHUNK, originY = chunk.cy * CHUNK;
@@ -598,8 +622,8 @@ function buildLand(atlas,world,chunk,ceiling) {
   return {geometry,lights};
 }
 
-function buildWater(atlas,world,liquids,chunk,ceiling) {
-  const geometry = new Geometry(atlas);
+function buildWater(atlas,tileset,world,liquids,chunk,ceiling) {
+  const geometry = new Geometry(atlas,tileset);
   const lights = [];
   if (!liquids) return {geometry,lights};
   const {get} = localColumns(world,chunk,ceiling);
@@ -699,7 +723,7 @@ function glowColor(kind) {
 }
 
 const PARTY_SCALE = {
-  sheep:0.95, cow:1.10, rabbit:0.56, deer:1.16, chicken:0.55, boar:0.94, wolf:1.04, bear:1.23, fox:0.86,
+  sheep:0.95, cow:1.10, donkey:1.10, llama:1.13, rabbit:0.56, deer:1.16, chicken:0.55, boar:0.94, wolf:1.04, bear:1.23, fox:0.86,
   dragonfly:0.7, bee:0.46, fish:0.70, dragon:1.54, golem:1.25, spirit:0.92, settler:1,
 };
 
@@ -793,9 +817,8 @@ function addPlan(plans,marks,job,frame,view) {
   const id = frame.picks.push({kind:'plan',x,y,z,face:'top',id:job.id,block:job.data?.block,job});
   for (let face=0;face<3;face++) {
     const points = facePoints(a+0.035,b+0.035,z+0.02,a+0.965,b+0.965,z+0.97,face);
-    const tex = plans.atlas.rect(job.data?.block || 'planks',FACE_NAMES[face]);
     const materialTint = color.map((value,index) => index < 3 ? value * 1.25 : value);
-    plans.quad(points,tex,materialTint,1,4,id,0.03);
+    plans.texturedFace(points,face,job.data?.block || 'planks',0,materialTint,1,4,id,0.03);
     marks.surround(points,edge,selected ? 1.35 : 1.1);
   }
 }
@@ -817,7 +840,7 @@ function appendPreview(g, preview,frame) {
   for (let i = 0; i < 3; i++) {
     const [x,y,z] = coord;
     const points = facePoints(x+0.025,y+0.025,z+0.018,x+0.975,y+0.975,z+0.975,i);
-    g.quad(points,g.atlas.rect(preview.id || 'white',FACE_NAMES[i]),color,1,4,0,0.045);
+    g.texturedFace(points,i,preview.id || 'white',0,color,1,4,0,0.045);
     g.surround(points,edge,1.6,0.051);
   }
 }
@@ -900,7 +923,6 @@ export class Renderer {
     this.resizePending = true;
     this.chunkMeshes = new Map();
     this.frame = null;
-    this.atlas = makeMaterialAtlas();
     this.stats = { chunks:0, triangles:0, memoryKB:0 };
     this.contextVersion = 0;
     this.available = false;
@@ -915,6 +937,8 @@ export class Renderer {
       this.resize();
       return;
     }
+    this.atlas = makeMaterialAtlas();
+    this.tileset = makeIsometricTileset();
     const hardware = this.gl.getExtension('WEBGL_debug_renderer_info');
     const rendererName = hardware ? this.gl.getParameter(hardware.UNMASKED_RENDERER_WEBGL) : '';
     if (/swiftshader|llvmpipe|software adapter|software raster/i.test(rendererName)) this.preferredQuality = 'low';
@@ -931,7 +955,7 @@ export class Renderer {
   initialize() {
     const gl = this.gl;
     this.gpu = program(gl,VERTEX_SHADER,FRAGMENT_SHADER,[
-      'shape','project','origin','resolution','pickPoint','pick','baseId','materials','sprites','columns','map',
+      'shape','project','origin','resolution','pickPoint','pick','baseId','materials','tiles','sprites','columns','map',
       'tint','fogColor','sunRay','light','sun','time','quality','creative','lightCount','lights[0]','lightColors[0]',
     ]);
     this.sky = program(gl,SKY_VERTEX,SKY_FRAGMENT,['top','bottom','night','time','detail']);
@@ -942,6 +966,8 @@ export class Renderer {
     this.sprites = new SpriteAtlas(gl);
     gl.activeTexture(gl.TEXTURE2);
     this.textures.columns = texture(gl,WORLD_MAP_SIZE,WORLD_MAP_SIZE,null);
+    gl.activeTexture(gl.TEXTURE4);
+    this.textures.tiles = texture(gl,this.tileset.width,this.tileset.height,this.tileset.pixels);
     this.columns = new Uint8Array(WORLD_MAP_SIZE * WORLD_MAP_SIZE * 4);
     this.columnsStamp = null;
     this.layers = Object.fromEntries(['actors','drops','plans','feet','effects','marks'].map(name => [name,new Mesh(gl,true)]));
@@ -958,7 +984,7 @@ export class Renderer {
     gl.bindFramebuffer(gl.FRAMEBUFFER,null);
     gl.useProgram(this.gpu.handle);
     const u = this.gpu.uniform;
-    gl.uniform1i(u.materials,0); gl.uniform1i(u.sprites,1); gl.uniform1i(u.columns,2);
+    gl.uniform1i(u.materials,0); gl.uniform1i(u.sprites,1); gl.uniform1i(u.columns,2); gl.uniform1i(u.tiles,4);
     gl.disable(gl.CULL_FACE);
     gl.disable(gl.DITHER);
     gl.depthFunc(gl.LEQUAL);
@@ -1057,13 +1083,13 @@ export class Renderer {
       const landStamp = [frame.ceiling,...neighborhood];
       const waterStamp = [frame.ceiling,...neighborhood,liquids,liquids?.revisionForChunk(chunk.cx,chunk.cy)];
       if (!sameStamp(record.landStamp,landStamp)) {
-        const {geometry,lights} = buildLand(this.atlas,world,chunk,frame.ceiling);
+        const {geometry,lights} = buildLand(this.atlas,this.tileset,world,chunk,frame.ceiling);
         record.land.upload(geometry);
         record.lights = lights;
         record.landStamp = landStamp;
       }
       if (!sameStamp(record.waterStamp,waterStamp)) {
-        const {geometry,lights} = buildWater(this.atlas,world,liquids,chunk,frame.ceiling);
+        const {geometry,lights} = buildWater(this.atlas,this.tileset,world,liquids,chunk,frame.ceiling);
         record.water.upload(geometry);
         record.liquidLights = lights;
         record.waterStamp = waterStamp;
@@ -1076,7 +1102,7 @@ export class Renderer {
   }
 
   buildDynamic(frame,view) {
-    const g = Object.fromEntries(Object.entries(this.layers).map(([key,mesh]) => [key,new Geometry(this.atlas)]));
+    const g = Object.fromEntries(Object.keys(this.layers).map(key => [key,new Geometry(this.atlas,this.tileset)]));
     const {game,camera,ceiling,offsetX,offsetY,creative} = frame;
     const {world} = game;
     for (const actor of [...getValues(game.units),...getValues(game.creatures)]) {
@@ -1159,6 +1185,7 @@ export class Renderer {
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D,this.textures.materials);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D,this.sprites.texture);
     gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D,this.textures.columns);
+    gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D,this.textures.tiles);
     if (pickPoint) {
       gl.uniform2f(uniforms.pickPoint,pickPoint.x*2/frame.width-1,1-pickPoint.y*2/frame.height);
       return;

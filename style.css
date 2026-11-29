@@ -210,7 +210,7 @@ kbd { color: #c0cbb6; font: 600 10px/1 var(--mono); }
   position: absolute;
   z-index: 5;
   right: 14px;
-  top: 14px;
+  top: 106px;
   bottom: 14px;
   width: min(420px, calc(100% - 28px));
   display: flex;
@@ -364,7 +364,7 @@ input[type=checkbox] { accent-color: var(--gold); }
   .layers button { min-width: 25px; min-height: 31px; }
   .layers button.layer-value { min-width: 74px; font-size: 9px; }
   .layer-value .icon { display: none; }
-  .drawer { top: 5px; bottom: 5px; left: 5px; right: 5px; width: auto; }
+  .drawer { top: 85px; bottom: 5px; left: 5px; right: 5px; width: auto; }
   .drawer-content { padding: 7px 8px; }
   .dock { grid-template-columns: minmax(92px, .47fr) minmax(162px, 1fr); border-inline: 0; }
   .dock > * { padding: 4px 6px 5px; }
@@ -393,3 +393,6 @@ input[type=checkbox] { accent-color: var(--gold); }
   .command-tile .icon { --icon-size: 11px; }
   .map-caption h2 { font-size: 19px; }
 }
+
+.unit-identity { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.unit-identity .portrait { width: 50px; height: 55px; flex: 0 0 auto; }

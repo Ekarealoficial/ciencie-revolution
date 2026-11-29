@@ -231,7 +231,7 @@ test('fauna tables include every requested species with differentiated behaviors
   const ids = [
     'sheep', 'cow', 'rabbit', 'deer', 'chicken', 'boar', 'wolf', 'bear', 'fox',
     'dragonfly', 'fish', 'bee', 'slime', 'water_slime', 'fire_slime', 'crystal_slime',
-    'golem', 'spirit', 'water_elemental', 'fire_elemental', 'dragon',
+    'golem', 'spirit', 'water_elemental', 'fire_elemental', 'dragon', 'donkey', 'llama',
   ];
   assert.deepEqual(Object.keys(SPECIES).sort(), ids.sort());
   assert.equal(SPECIES.sheep.drops.wool, 2);
